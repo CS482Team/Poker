@@ -1,4 +1,5 @@
 import ContactAdminModal from "@/component/table/ContactAdminModal"
+import RulesMenu from "@/component/table/RulesMenu"
 import Icon, { FLAG, SEND } from "@/component/common/Icon"
 import { type ChatConnection, watchChat } from "@/service/ChatService"
 import type { ChatMessage } from "@shared/Chat"
@@ -65,6 +66,9 @@ export default function ChatPanel({ tableId, userId, seated }: Props) {
     >
       <header className="flex items-center justify-between gap-3 border-b border-panel-edge px-4 py-3">
         <h2 className="text-lg font-bold leading-tight">Chat</h2>
+        <div className="ml-auto">
+          <RulesMenu />
+        </div>
         <button
           type="button"
           onClick={() => setContacting(true)}
