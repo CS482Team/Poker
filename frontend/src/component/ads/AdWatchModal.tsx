@@ -44,10 +44,10 @@ export default function AdWatchModal({ ad, onClose }: { ad: Ad; onClose: () => v
             ×
           </button>
         </div>
-        <div className="grid aspect-video place-items-center bg-black text-white/30">
+        <div className="relative grid aspect-video place-items-center bg-black text-white/30">
           {ad.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ad.imageUrl} alt={ad.title} className="size-full object-contain" />
+            <img src={ad.imageUrl} alt={ad.title} className="absolute inset-0 size-full object-contain" />
           ) : (
             <Icon d={PLAY} size={56} />
           )}
