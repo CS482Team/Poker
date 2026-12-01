@@ -129,19 +129,16 @@ type ActionProps = Pick<Props, "loadout" | "onEquip" | "onUnequip"> & { item: Sh
 function EquipButton({ item, slot, loadout, onEquip, onUnequip }: ActionProps & { slot: LoadoutSlot }) {
   if (loadout[slot]?.id !== item.id) {
     return (
-      <button type="button" className="primary-action" aria-label={`Equip ${item.name}`} onClick={() => onEquip(item, slot)}>
+      <button type="button" className="primary-action small" aria-label={`Equip ${item.name}`} onClick={() => onEquip(item, slot)}>
         Equip
       </button>
     )
   }
   return (
-    <div className="flex items-center gap-3">
-      {/* the ✓ is added by CSS (::before) so screen readers just hear "Equipped" */}
-      <span className="equipped-label">Equipped</span>
-      <button type="button" className="secondary-action" aria-label={`Unequip ${item.name}`} onClick={() => onUnequip(slot)}>
-        Unequip
-      </button>
-    </div>
+    <button type="button" className="secondary-action small equip-toggle" aria-label={`Unequip ${item.name}`} onClick={() => onUnequip(slot)}>
+      <span className="equip-state">Equipped</span>
+      <span className="equip-hover">Unequip</span>
+    </button>
   )
 }
 

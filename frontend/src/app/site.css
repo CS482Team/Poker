@@ -1620,8 +1620,13 @@ div.card-back-preview::after {
 }
 @media (max-width: 420px) { .shop-tile-preview { width: 116px; } }
 
-.equipped-label { color: #7ddc9a; font-size: 15px; font-weight: 600; }
-.equipped-label::before { content: "✓ "; }
+.equipped-label { display: inline-flex; align-items: center; gap: 4px; color: #7ddc9a; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.equipped-label::before { content: "✓"; }
+.equip-toggle { justify-content: center; border-color: rgba(255, 255, 255, .22); color: #7ee36a; }
+.equip-toggle .equip-hover { display: none; }
+.equip-toggle:hover, .equip-toggle:focus-visible { color: white; }
+.equip-toggle:hover .equip-state, .equip-toggle:focus-visible .equip-state { display: none; }
+.equip-toggle:hover .equip-hover, .equip-toggle:focus-visible .equip-hover { display: inline; }
 
 /* Emote wheel slots in "Your look", and the 1–4 slot picker on each emote */
 .emote-slot {
