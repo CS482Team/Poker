@@ -12,6 +12,7 @@ import EmoteWheel from "@/component/table/EmoteWheel"
 import EmptySeat from "@/component/table/EmptySeat"
 import Icon, { LEAVE } from "@/component/common/Icon"
 import RoomSettings from "@/component/table/RoomSettings"
+import RulesMenu from "@/component/table/RulesMenu"
 import { clearCurrentTableId } from "@/service/CurrentTableService"
 import { act, draw, playAgain } from "@/service/GameService"
 import { watchEmotes, type EmoteConnection } from "@/service/EmoteService"
@@ -190,6 +191,7 @@ export default function GameTable({ id }: { id: string }) {
         <span>Ante <b className="ml-1 text-base text-white">${table.ante}</b></span>
         <span>Buy-in <b className="ml-1 text-base text-white">${table.buyIn}</b></span>
         <span>Max Players <b className="ml-1 text-base text-white">{table.maxPlayers}</b></span>
+        <RulesMenu />
       </div>
       </div>
       {table.chatEnabled && (

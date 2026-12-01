@@ -1,57 +1,70 @@
-# Poker
+# Hearts & Diamonds
 
-Multiplayer five-card draw poker. Next.js frontend, Express + Socket.IO backend, Supabase database.
+An online five-card draw poker game where players can create or join tables, play live hands with friends, chat at the table, and customize their look.
 
-## Setup
+## Features
+
+- Create private or public poker tables, set your own stakes, and play live hands with other players.
+- Chat with everyone at the table, send emotes, and open an in-game hand rankings and rules guide.
+- Earn chips from games, daily rewards, and sponsored videos to unlock avatars, card backs, table themes, name tags, and emotes.
+- Manage your profile, add friends, and review past hands.
+
+## Interface
+
+| Log In | Lobby |
+| --- | --- |
+| ![Log In](images/log-in.png) | ![Lobby](images/lobby.png) |
+
+| Game Table | Shop |
+| --- | --- |
+| ![Game Table](images/game.png) | ![Shop](images/shop.png) |
+
+## Local Setup
 
 Need Node.js 20+ and [Docker](https://docs.docker.com/desktop/) running in the background.
 
 ```bash
 cd frontend && npm install
 cd ../backend && npm install
-npx supabase start     # starts the local database and prints its URL and keys
-npx supabase db reset  # rebuilds the schema and loads the test data
+npx supabase start     
+npx supabase db reset 
 ```
 
-Then copy the env templates:
+Setup the .env files:
 
+Backend
 ```bash
-cp frontend/.env.example frontend/.env
-cp backend/.env.example backend/.env
+SUPABASE_URL=http://127.0.0.1:54321 
+SUPABASE_SERVICE_KEY=sb_secret_(...)
+FRONTEND_URL=http://localhost:3000
+PORT=4000
 ```
 
-and fill them in from what `supabase start` printed:
-
-- `backend/.env`: `SUPABASE_URL` is the API URL, `SUPABASE_SERVICE_KEY` is the service role key, `FRONTEND_URL=http://localhost:3000`, `PORT=4000`
-- `frontend/.env`: `NEXT_PUBLIC_SUPABASE_URL` is the API URL, `NEXT_PUBLIC_SUPABASE_ANON_KEY` is the anon key
-- The local database UI is at http://127.0.0.1:54323
-- `npx supabase db reset` puts everything back to the seed data
+Frontend
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_secret_(...)
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
 
 ## Run
 
-Two terminals:
-
 ```bash
-cd frontend && npm run dev # http://localhost:3000
-cd backend && npm run dev  # http://localhost:4000
+./scripts/start.sh
 ```
 
 ## Demo
 
-Starts everything for testing or demo. Uses local database with seed data.
+Starts everything with seeded data for testing or demo.
 
 ```bash
-scripts/demo.sh # starts servers, runs install, supabase reset and docker init, frontend and backend
+./scripts/demo.sh
+./scripts/max_demo.sh
 ```
-
-It needs Docker running in background and ports 3000 and 4000 free. It uses local database even if `.env` files point at hosted one.
-Stop database with `cd backend && npx supabase stop`.
 
 ## Test
 
-CI requires 80% coverage.
-
 ```bash
-cd backend && npm test             # or: npm run test:coverage
-cd frontend && npm test            # or: npm run test:coverage
+cd backend && npm run test:coverage
+cd frontend && npm run test:coverage
 ```
