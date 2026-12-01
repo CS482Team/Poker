@@ -23,6 +23,7 @@ export const EYE = "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 
 export const EYE_OFF = "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20"
 export const BACK = "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
 export const IMAGE ="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01"
+export const BOOK = "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"
 
 export default function Icon({ d, size = 16, solid, weight = 2 }: { d: string; size?: number; solid?: string; weight?: number }) {
   return (

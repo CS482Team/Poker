@@ -9,13 +9,6 @@
 @media (min-width: 1024px) { :root { --gutter: 40px; } }
 
 * { box-sizing: border-box; }
-/* Big monitors: everything scales up together (tan(atan2(a, b)) is a / b as a plain number).
-   Inside the zoomed page, use --vw and --vh for the screen's width and height */
-:root { --page-zoom: 1; --vw: calc(100vw / var(--page-zoom)); --vh: calc(100vh / var(--page-zoom)); }
-@media (min-width: 2048px) and (min-height: 1011px) {
-  :root { --page-zoom: min(tan(atan2(100vw, 2048px)), tan(atan2(100vh, 1010px)), 2); }
-  body.app-shell { zoom: var(--page-zoom); min-height: var(--vh); }
-}
 
 /* No page scrollbar; inner scroll areas get a thin dark one */
 html { 
@@ -743,47 +736,13 @@ input[type="checkbox"]:checked::after {
 .ad-banner strong { font-size: 12px; font-weight: 600; letter-spacing: .15em; }
 .banner-row { display: flex; width: calc(min(100%, 1280px) - 2 * var(--gutter)); margin: 14px auto 0; gap: 12px; }
 .banner-row .ad-banner { width: auto; flex: 1 1 0; margin: 0; padding: 0 12px; }
-.ad-rail { display: none; position: fixed; z-index: 10; top: 165px; width: 200px; height: min(640px, calc(var(--vh) - 205px)); margin: 0; flex-direction: column; justify-content: space-between; gap: 16px; padding: 16px 12px 12px; }
+.ad-rail { display: none; position: fixed; z-index: 10; top: 165px; width: 200px; height: min(640px, calc(100vh - 205px)); margin: 0; flex-direction: column; justify-content: space-between; gap: 16px; padding: 16px 12px 12px; }
 .ad-rail:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .055)); }
-.ad-rail.left { left: calc((var(--vw) - 1280px) / 2 - 224px); }
-.ad-rail.right { right: calc((var(--vw) - 1280px) / 2 - 224px); }
+.ad-rail.left { left: calc((100vw - 1280px) / 2 - 224px); }
+.ad-rail.right { right: calc((100vw - 1280px) / 2 - 224px); }
 /* the image takes all the room the label, title and chips don't use */
 .ad-rail img { min-height: 0; flex: 1; object-fit: contain; }
-@media (min-width: 1280px) { .ad-rail { display: flex; } }
-/* laptops: slimmer ads against the screen edges, and the page narrows when they need the room */
-@media (min-width: 1280px) and (max-width: 1759px) {
-  .ad-rail { top: 95px; width: 144px; height: min(640px, calc(var(--vh) - 110px)); padding: 12px 8px 8px; gap: 10px; }
-  .ad-rail.left { left: 12px; }
-  .ad-rail.right { right: 12px; }
-  .ad-rail p { font-size: 13px; letter-spacing: .06em; }
-  .ad-rail p:first-child { font-size: 11px; }
-  body:has(.ad-rail) :is(.page-shell, .table-fit) { max-width: min(1280px, calc(var(--vw) - 256px)); }
-  body:has(.ad-rail) .banner-row { max-width: min(1200px, calc(var(--vw) - 336px)); }
-}
-
-/* laptops: a slim event banner, closer to the header */
-@media (min-width: 1024px) and (max-width: 1759px), (min-width: 1024px) and (max-height: 1010px) {
-  body:has(.banner-row) .site-header { margin-bottom: 12px; }
-  .banner-row { margin-top: 12px; }
-  .banner-row .ad-banner { min-height: 36px; }
-  .banner-row .ad-banner p { font-size: 15px; }
-  .banner-row .ad-banner p:first-child { font-size: 12px; }
-}
-
-/* The game table shrinks on short screens so the cards and buttons stay in view.
-   tan(atan2(a, b)) is a / b as a plain number: the height left under the header / the table's full height */
-body:has(.table-fit) { --table-height: 775px; --table-zoom: 1; }
-/* narrow enough that the betting buttons wrap onto two lines */
-@media (max-width: 1439px) { body:has(.table-fit) { --table-height: 850px; } }
-.table-fit { width: 100%; max-width: 1280px; margin: 0 auto; }
-@media (min-width: 1024px) and (max-height: 1010px) {
-  body:has(.table-fit) { --table-zoom: clamp(.5, tan(atan2(var(--vh) - 122px, var(--table-height))), 1); }
-  .table-fit > div:has(.poker-table) {
-    zoom: var(--table-zoom);
-    padding-block: 14px;
-    row-gap: 14px;
-  }
-}
+@media (min-width: 1760px) { .ad-rail { display: flex; } }
 .promo-banner {
   border-color: rgba(0, 0, 0, .25);
   background:
@@ -803,58 +762,54 @@ body:has(.table-fit) { --table-height: 775px; --table-zoom: 1; }
 .profile-menu a.download-link.first { margin-top: 4px; border-top: 1px solid rgba(255,255,255,.09); border-radius: 0; }
 .profile-menu button.sign-out { margin-top: 4px; border-top: 1px solid rgba(255,255,255,.09); border-radius: 0 0 8px 8px; color: #e8888e; }
 
-/* Rules: a small bar in the chat header, shaped like the event banner */
-.rules-button { display: block; height: 28px; border: 1px solid rgba(232,120,124,.3); border-radius: 6px; background: rgba(190,45,54,.35); padding: 0 12px; color: #ecd6d6; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; transition: background .2s, color .2s; }
-.rules-button:hover, .rules-button[aria-expanded="true"] { background: rgba(190,45,54,.6); color: white; }
-/* ...and the panel it opens */
-.rules-menu { position: fixed; z-index: 70; top: 84px; left: 50%; display: flex; visibility: hidden; width: min(520px, calc(var(--vw) - 24px)); max-height: calc(var(--vh) - 100px); flex-direction: column; translate: -50%; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: #181414; color: #f5f2ef; box-shadow: 0 20px 50px rgba(24,0,5,.5); opacity: 0; transition: opacity .3s, translate .4s ease, visibility .4s; }
+.rules-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; margin-left: 8px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 7px; background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .06)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 6px rgba(0, 0, 0, .35); color: #f5f2ef; font-size: 14px; font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
+.rules-button:hover, .rules-button[aria-expanded="true"] { border-color: rgba(255, 255, 255, .38); background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1)); color: white; }
+.rules-menu { position: fixed; z-index: 70; top: 84px; left: 50%; visibility: hidden; overflow: hidden; translate: -50%; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: #181414; color: #f5f2ef; box-shadow: 0 24px 60px rgba(0, 0, 0, .75); opacity: 0; transition: opacity .25s, visibility .3s; }
 .rules-menu.open { visibility: visible; opacity: 1; }
-.rules-head { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; border-bottom: 1px solid rgba(255,255,255,.1); padding: 10px 16px; }
-.rules-section { border-radius: 8px; padding: 6px 12px; color: #b5a9a9; font-size: 18px; font-weight: 600; }
+.rules-stage { display: flex; flex-direction: column; transform-origin: top left; }
+.rules-resize { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; }
+.rules-resize::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 7px; height: 7px; border-right: 2px solid rgba(255, 255, 255, .35); border-bottom: 2px solid rgba(255, 255, 255, .35); }
+.rules-head { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, .08); background: #211d1d; padding: 0 16px; min-height: 48px; cursor: grab; user-select: none; }
+.rules-head:active { cursor: grabbing; }
+.rules-section { position: relative; padding: 12px 10px; color: #9e9393; font-size: 16px; font-weight: 600; transition: color .15s; }
 .rules-section:hover { color: white; }
-.rules-section.selected { background: rgba(255,255,255,.1); color: white; }
-.rules-body { overflow-y: auto; padding: 8px 16px 10px; font-size: 18px; line-height: 1.4; }
-.rules-body h3 { margin: 18px 0 8px; font-size: 20px; font-weight: 700; }
-.rules-text { font-size: 16px; line-height: 1.3; }
-.rules-body .rules-text h3 { margin: 8px 0 4px; font-size: 18px; }
-.rules-note { color: #c4b9b9; font-size: 16px; line-height: 1.25; }
-.rules-name { font-size: 20px; font-weight: 600; line-height: 1.2; }
-.rules-hand { display: flex; align-items: center; gap: 10px; padding: 1px 0; }
-.rules-hand img { width: 26px; }
-.rules-number { display: grid; width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #a5222a; font-size: 14px; font-weight: 700; }
-/* with room beside the table it slides in over the right ad, and the game (banner, chat and table) glides left, shrinking if it has to */
+.rules-section.selected { color: white; }
+.rules-section.selected::after { content: ""; position: absolute; right: 10px; bottom: 0; left: 10px; height: 2px; border-radius: 2px; background: white; }
+.rules-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px 16px; }
+.rules-list { display: grid; gap: 8px; }
+.rules-hand { display: flex; align-items: center; gap: 14px; }
+.rules-cards { display: flex; flex: 0 0 auto; gap: 4px; }
+.rules-card { width: 32px; height: auto; border-radius: 4px; box-shadow: 0 2px 5px rgba(0, 0, 0, .5); }
+.rules-card.kicker { opacity: .28; }
+.rules-name { color: #f5f2ef; font-size: 17px; font-weight: 700; letter-spacing: .01em; line-height: 1.15; }
+.rules-text { display: grid; gap: 14px; font-size: 16px; line-height: 1.38; }
+.rules-block { display: grid; gap: 6px; }
+.rules-block h3 { color: #8f8888; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.rules-steps { display: grid; gap: 5px; }
+.rules-step { display: grid; grid-template-columns: 20px 1fr; align-items: baseline; gap: 8px; color: #c4b9b9; }
+.rules-step b { color: #f5f2ef; font-weight: 600; }
+.rules-step-num { color: #8f8888; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rules-actions { display: grid; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; background: rgba(255, 255, 255, .02); }
+.rules-action-row { display: grid; grid-template-columns: 64px 1fr; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, .06); padding: 6px 12px; }
+.rules-action-row:last-child { border-bottom: 0; }
+.rules-action-row dt { color: #f5f2ef; font-weight: 700; }
+.rules-action-row dd { color: #c4b9b9; }
+.rules-notes { display: grid; gap: 4px; padding-left: 16px; list-style: disc; color: #c4b9b9; }
 @media (min-width: 1280px) {
-  body:has(.table-fit) {
-    --rules-width: clamp(360px, var(--vw) * .26, 425px);
-    --rules-left: min(var(--vw) / 2 + 664px, var(--vw) - 12px - var(--rules-width));
-    --game-width: min(1280px, var(--vw) - 256px);
-    --game-left: calc((var(--vw) - var(--game-width)) / 2);
-    --banner-inset: 80px;
-    --game-zoom: var(--table-zoom);
-  }
-  body:has(.rules-menu.open) {
-    --game-left: 164px;
-    --game-width: calc(var(--rules-left) - 12px - var(--game-left));
-    --banner-inset: 0px;
-    --game-zoom: min(var(--table-zoom), tan(atan2(var(--game-width), 1290px)));
-  }
-  .rules-hand { gap: 8px; }
-  .rules-menu { top: 95px; left: var(--rules-left); width: var(--rules-width); min-height: min(640px, calc(var(--vh) - 110px)); max-height: calc(var(--vh) - 110px); translate: 60px; }
-  .rules-menu.open { translate: 0px; }
-  body:has(.table-fit) .table-fit { width: var(--game-width); max-width: none; margin-left: var(--game-left); transition: width .4s ease, margin-left .4s ease; }
-  body:has(.table-fit) .banner-row { --banner: min(1200px, var(--game-width) - var(--banner-inset)); width: var(--banner); max-width: none; margin-left: calc(var(--game-left) + (var(--game-width) - var(--banner)) / 2); transition: width .4s ease, margin-left .4s ease; }
-  .table-fit > div:has(.poker-table) { zoom: var(--game-zoom); transition: zoom .4s ease; }
+  .rules-menu { top: 95px; right: auto; left: 16px; translate: 0; }
 }
 @media (min-width: 1760px) {
-  body:has(.rules-menu.open) { --game-left: calc(var(--vw) / 2 - 656px); }
-  .rules-menu { top: 165px; min-height: min(640px, calc(var(--vh) - 205px)); max-height: calc(var(--vh) - 180px); }
+  .rules-menu { top: 165px; left: max(16px, calc((100vw - 1280px) / 2 - 24px - 400px)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rules-menu, .table-fit, .table-fit > div, .banner-row { transition: none !important; }
+  .rules-menu { transition: none !important; }
 }
 
 /* Header */
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   padding-inline: max(var(--gutter), calc((100% - 1280px) / 2 + var(--gutter)));
   border-bottom: 1px solid rgba(0, 0, 0, .6);
   background: linear-gradient(180deg, #2a2626 0%, #171414 100%);
@@ -1177,7 +1132,7 @@ body:has(.table-fit) { --table-height: 775px; --table-zoom: 1; }
   display: grid; 
   flex: 1; 
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); 
-  min-height: var(--vh);
+  min-height: 100vh;
   background: linear-gradient(270deg, rgba(10, 2, 4, .72), transparent);
   padding-inline: max(0px, calc(50% - 640px));
 }

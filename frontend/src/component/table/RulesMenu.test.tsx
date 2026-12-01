@@ -4,7 +4,7 @@ import { HAND_RANKINGS } from "@/util/HandRankings"
 
 function openMenu() {
   render(<RulesMenu />)
-  fireEvent.click(screen.getByRole("button", { name: "Rules" }))
+  fireEvent.click(screen.getByRole("button", { name: "Guide" }))
 }
 
 describe("RulesMenu", () => {
@@ -23,7 +23,7 @@ describe("RulesMenu", () => {
 
   it("explains the order of the game in the rules section", () => {
     openMenu()
-    fireEvent.click(screen.getAllByRole("button", { name: "Rules" })[1]!)
+    fireEvent.click(screen.getByRole("button", { name: "Rules" }))
     expect(screen.getByRole("heading", { name: "Order of the game" })).toBeInTheDocument()
     const steps = screen.getAllByRole("listitem").slice(0, 6).map((li) => li.querySelector("b")!.textContent)
     expect(steps).toEqual(["Ante.", "Deal.", "First bets.", "Draw.", "Second bets.", "Showdown."])
@@ -31,7 +31,7 @@ describe("RulesMenu", () => {
 
   it("closes with the button, the close button or Escape", () => {
     openMenu()
-    const button = screen.getByRole("button", { name: "Rules", expanded: true })
+    const button = screen.getByRole("button", { name: "Guide", expanded: true })
     fireEvent.click(button)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 
