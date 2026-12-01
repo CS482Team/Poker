@@ -9,7 +9,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <AdBanner />
-      <GameTable id={id} />
+      <div className="table-fit">
+        <GameTable id={id} />
+      </div>
     </>
   )
 }

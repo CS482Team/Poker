@@ -11,6 +11,7 @@ import EmoteWheel from "@/component/table/EmoteWheel"
 import EmptySeat from "@/component/table/EmptySeat"
 import Icon, { LEAVE } from "@/component/common/Icon"
 import RoomSettings from "@/component/table/RoomSettings"
+import RulesMenu from "@/component/table/RulesMenu"
 import { clearCurrentTableId } from "@/service/CurrentTableService"
 import { act, draw, playAgain } from "@/service/GameService"
 import { watchEmotes, type EmoteConnection } from "@/service/EmoteService"
@@ -183,6 +184,7 @@ export default function GameTable({ id }: { id: string }) {
             ⋮
           </button>
         )}
+        {!table.chatEnabled && <RulesMenu />}
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-[#d8cfcf]">
         <span>Min Bet <b className="ml-1 text-base text-white">${table.minimumBet}</b></span>
