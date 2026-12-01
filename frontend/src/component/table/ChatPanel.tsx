@@ -1,5 +1,4 @@
 import ContactAdminModal from "@/component/table/ContactAdminModal"
-import RulesMenu from "@/component/table/RulesMenu"
 import Icon, { FLAG, SEND } from "@/component/common/Icon"
 import { type ChatConnection, watchChat } from "@/service/ChatService"
 import type { ChatMessage } from "@shared/Chat"
@@ -62,13 +61,10 @@ export default function ChatPanel({ tableId, userId, seated }: Props) {
   return (
     <aside
       aria-label="Table chat"
-      className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-black bg-[#1f1a1b] text-ink shadow-2xl"
+      className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-black/80 bg-gradient-to-b from-[#231e1f] to-[#171314] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_14px_32px_rgba(0,0,0,0.5)]"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-panel-edge px-4 py-3">
+      <header className="flex items-center justify-between gap-3 border-b border-black/60 bg-gradient-to-b from-[#332e2e] to-[#211d1d] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
         <h2 className="text-lg font-bold leading-tight">Chat</h2>
-        <div className="ml-auto">
-          <RulesMenu />
-        </div>
         <button
           type="button"
           onClick={() => setContacting(true)}
@@ -85,8 +81,9 @@ export default function ChatPanel({ tableId, userId, seated }: Props) {
         {messages.length === 0 && <li className="pt-6 text-center text-sm text-ink-muted">No messages yet</li>}
         {messages.map((m, i) => {
           if (m.userId === null) {
+            const consecutive = messages[i - 1]?.userId === null
             return (
-              <li key={m.id} className="flex items-center gap-2 py-1 text-xs text-ink-muted">
+              <li key={m.id} className={`flex items-center gap-2 text-xs leading-tight text-ink-muted ${consecutive ? "!mt-1" : ""}`}>
                 <span className="h-px flex-1 bg-panel-edge" />
                 <span>{m.body}</span>
                 <span className="text-[12px] text-ink-muted/60">{timeOf(m.createdAt)}</span>
@@ -114,7 +111,7 @@ export default function ChatPanel({ tableId, userId, seated }: Props) {
         <li ref={bottom} aria-hidden />
       </ul>
 
-      <div className="space-y-2 border-t border-panel-edge p-3">
+      <div className="space-y-2 border-t border-black/50 bg-black/20 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         {error && (
           <p role="alert" className="text-xs text-red-300">
             {error}
@@ -129,7 +126,7 @@ export default function ChatPanel({ tableId, userId, seated }: Props) {
               maxLength={MAX_CHAT_LENGTH}
               aria-label="Chat message"
               placeholder={seated ? "Message" : "Take a seat"}
-              className={`h-10 w-full rounded-md border border-panel-edge bg-panel-sunken pl-3 pr-24 text-sm text-ink placeholder:text-ink-muted disabled:cursor-not-allowed disabled:bg-panel ${FOCUS}`}
+              className={`h-10 w-full rounded-md border border-white/10 bg-[#141112] pl-3 pr-24 text-sm text-ink shadow-[inset_0_2px_5px_rgba(0,0,0,0.45)] placeholder:text-ink-muted disabled:cursor-not-allowed disabled:bg-panel ${FOCUS}`}
             />
             <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
               {draft && <span className="text-xs text-ink-muted">{draft.length}/{MAX_CHAT_LENGTH}</span>}

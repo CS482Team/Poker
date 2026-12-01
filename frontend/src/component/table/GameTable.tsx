@@ -184,13 +184,13 @@ export default function GameTable({ id }: { id: string }) {
             ⋮
           </button>
         )}
-        {!table.chatEnabled && <RulesMenu />}
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-[#d8cfcf]">
         <span>Min Bet <b className="ml-1 text-base text-white">${table.minimumBet}</b></span>
         <span>Ante <b className="ml-1 text-base text-white">${table.ante}</b></span>
         <span>Buy-in <b className="ml-1 text-base text-white">${table.buyIn}</b></span>
         <span>Max Players <b className="ml-1 text-base text-white">{table.maxPlayers}</b></span>
+        <RulesMenu />
       </div>
       </div>
       {table.chatEnabled && (
