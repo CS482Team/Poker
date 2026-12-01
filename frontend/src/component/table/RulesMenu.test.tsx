@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import RulesMenu from "@/component/table/RulesMenu"
 import { HAND_RANKINGS } from "@/util/HandRankings"
+import { Activity } from "react"
 
 function openMenu() {
   render(<RulesMenu />)
@@ -42,6 +43,15 @@ describe("RulesMenu", () => {
     fireEvent.click(button)
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("closes when you leave the page", () => {
+    // Next keeps the page you left mounted but hidden, with Activity
+    const page = (mode: "visible" | "hidden") => <Activity mode={mode}><RulesMenu /></Activity>
+    const { rerender } = render(page("visible"))
+    fireEvent.click(screen.getByRole("button", { name: "Rules" }))
+    rerender(page("hidden"))
+    expect(document.querySelector(".rules-menu.open")).toBeNull()
   })
 
   it("stays open while you play", () => {

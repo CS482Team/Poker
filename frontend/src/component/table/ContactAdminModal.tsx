@@ -4,6 +4,7 @@ import Icon, { CHECK } from "@/component/common/Icon"
 import { sendReport } from "@/service/ReportService"
 import { MAX_REPORT_LENGTH } from "@shared/Rules"
 import { useState } from "react"
+import { createPortal } from "react-dom"
 
 export default function ContactAdminModal({ tableId, onClose }: { tableId: string; onClose: () => void }) {
   const [message, setMessage] = useState("")
@@ -23,7 +24,8 @@ export default function ContactAdminModal({ tableId, onClose }: { tableId: strin
     setSending(false)
   }
 
-  return (
+  // outside the table, so it doesn't shrink with it
+  return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
       <form
         role="dialog"
@@ -77,6 +79,7 @@ export default function ContactAdminModal({ tableId, onClose }: { tableId: strin
           </div>
         )}
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }

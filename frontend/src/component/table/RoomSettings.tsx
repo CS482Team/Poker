@@ -4,6 +4,7 @@ import Stepper from "@/component/common/Stepper"
 import { updateTableSettings } from "@/service/TableService"
 import type { Table } from "@shared/Table"
 import { useState } from "react"
+import { createPortal } from "react-dom"
 
 const labelClass = "grid gap-1.5 text-sm text-[#b5a9a9]"
 const boxClass = "w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[#f5f2ef]"
@@ -30,7 +31,8 @@ export default function RoomSettings({ table, onClose }: { table: Table; onClose
     }
   }
 
-  return (
+  // outside the table, so it doesn't shrink with it
+  return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
       <form onSubmit={save} role="dialog" aria-label="Room settings" className="w-full max-w-[460px] rounded-lg border border-black/70 bg-[#181414] text-[#f5f2ef] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -68,6 +70,7 @@ export default function RoomSettings({ table, onClose }: { table: Table; onClose
           </div>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }

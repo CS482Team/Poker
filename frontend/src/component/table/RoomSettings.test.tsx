@@ -17,4 +17,9 @@ describe("RoomSettings", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(updateTableSettings).toHaveBeenCalledWith("t1", { name: "Ruby", botCount: 2, chatEnabled: false, turnTimerEnabled: false })
   })
+
+  it("opens outside the table, so it doesn't shrink with it", () => {
+    const { container } = render(<RoomSettings table={table} onClose={jest.fn()} />)
+    expect(container).not.toContainElement(screen.getByRole("dialog", { name: "Room settings" }))
+  })
 })

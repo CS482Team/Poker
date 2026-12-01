@@ -38,6 +38,9 @@ export default function RulesMenu() {
   const [open, setOpen] = useState(false)
   const [section, setSection] = useState<Section>("rankings")
 
+  // Next hides the page you leave instead of removing it, so close the panel on the way out
+  useEffect(() => () => setOpen(false), [])
+
   useEffect(() => {
     if (!open) return
     function closeOnEscape(e: KeyboardEvent) {

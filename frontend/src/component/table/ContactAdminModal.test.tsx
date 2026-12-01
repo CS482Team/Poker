@@ -39,4 +39,9 @@ describe("ContactAdminModal", () => {
     fireEvent.keyDown(screen.getByLabelText("Message"), { key: "Escape" })
     expect(onClose).toHaveBeenCalled()
   })
+
+  it("opens outside the table, so it doesn't shrink with it", () => {
+    const { container } = render(<ContactAdminModal tableId="t1" onClose={jest.fn()} />)
+    expect(container).not.toContainElement(screen.getByRole("dialog", { name: "Contact Admin" }))
+  })
 })
