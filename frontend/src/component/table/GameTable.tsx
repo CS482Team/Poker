@@ -10,7 +10,7 @@ import Dots from "@/component/table/Dots"
 import ErrorState from "@/component/common/ErrorState"
 import EmoteWheel from "@/component/table/EmoteWheel"
 import EmptySeat from "@/component/table/EmptySeat"
-import Icon, { LEAVE } from "@/component/common/Icon"
+import Icon, { CROWN, LEAVE } from "@/component/common/Icon"
 import RoomSettings from "@/component/table/RoomSettings"
 import RulesMenu from "@/component/table/RulesMenu"
 import { clearCurrentTableId } from "@/service/CurrentTableService"
@@ -22,7 +22,10 @@ import { fetchTable, leaveTable } from "@/service/TableService"
 import { getCurrentUserId } from "@/service/UserService"
 import { soundsForViewChange } from "@/util/Sound"
 import PlayerHand from "@/component/table/PlayerHand"
+import LeaveConfirmModal from "@/component/table/LeaveConfirmModal"
+import { useIsMobile } from "@/hook/useIsMobile"
 import { useMyLoadout } from "@/hook/useMyLoadout"
+import { buildSeats, findLivePlayer, getLeaveLossSummary } from "@/util/TableSeats"
 import type { EmotePlayed, ShopItem } from "@shared/Cosmetics"
 import type { ActionType } from "@shared/Actions"
 import type { PlayerView, PublicPlayer } from "@shared/PlayerView"
@@ -44,14 +47,25 @@ const SEAT_SPOTS = [
   [[4, 67], [18, 26], [40, 12], [60, 12], [82, 26], [96, 67]],
 ]
 
+const ROUND_SEAT_SPOTS = [
+  [],
+  [[50, 4]],
+  [[15, 20], [85, 20]],
+  [[7, 34], [50, 4], [93, 34]],
+  [[6, 38], [30, 8], [70, 8], [94, 38]],
+  [[10, 60], [14, 25], [50, 4], [86, 25], [90, 60]],
+  [[10, 60], [13, 27], [38, 6], [62, 6], [87, 27], [90, 60]],
+]
+
 /* where seat `i` of a `count`-seat table sits */
-function seatPosition(i: number, count: number) {
-  const [left, top] = SEAT_SPOTS[count]![i]!
+function seatPosition(i: number, count: number, round: boolean) {
+  const [left, top] = (round ? ROUND_SEAT_SPOTS : SEAT_SPOTS)[count]![i]!
   return { left: `${left}%`, top: `${top}%` }
 }
 
 export default function GameTable({ id }: { id: string }) {
   const router = useRouter()
+  const isMobile = useIsMobile()
   const [table, setTable] = useState<Table | null>(null)
   const [view, setView] = useState<PlayerView | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -65,16 +79,14 @@ export default function GameTable({ id }: { id: string }) {
     return () => clearInterval(timer)
   }, [view?.turnEndsAt, view?.playAgain])
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [selected, setSelected] = useState<number[]>([])
   const canDraw = view?.phase === "draw" && view.toActSeat === view.you.seat
   const spectating = view?.you.seat === -1
   const tableSeats = table?.seats ?? []
-  const openSeats = Array.from({ length: table?.maxPlayers ?? 0 }, (_, n) => n).filter(n => !tableSeats.some(s => s.seatNumber === n))
-  const botSeats = (view?.players ?? [])
-  .filter(p => !tableSeats.some(s => s.userId === p.id))
-  .map((p, i) => ({ userId: p.id, username: p.name, seatNumber: openSeats[i]!, stack: p.stack }))
-  // typed as Seat so bots (which have no cosmetics) and players share one shape
-  const seats: Seat[] = [...tableSeats, ...botSeats]
+  const seats = buildSeats(table, view)
+  const leaveSummary = getLeaveLossSummary(table, view, getCurrentUserId())
   const myLoadout = useMyLoadout()
   const wheel = [myLoadout.emote_1, myLoadout.emote_2, myLoadout.emote_3, myLoadout.emote_4]
   const seated = tableSeats.some((s) => s.userId === getCurrentUserId())
@@ -126,14 +138,23 @@ export default function GameTable({ id }: { id: string }) {
     if (!canDraw) setSelected([])
   }, [canDraw])
 
-  async function leave() {
+  async function confirmLeave() {
+    setLeaving(true)
     try {
       await leaveTable(id)
       clearCurrentTableId()
-      router.push("/dashboard")
+      router.push("/")
     } catch (err) {
       setError((err as Error).message)
+    } finally {
+      setLeaving(false)
+      setConfirmLeaveOpen(false)
     }
+  }
+
+  function handleLeaveClick() {
+    if (leaveSummary.inActiveRound) setConfirmLeaveOpen(true)
+    else confirmLeave()
   }
 
   async function handleAction(type: ActionType, amount?: number) {
@@ -168,43 +189,49 @@ export default function GameTable({ id }: { id: string }) {
     }
   }
 
+  const emoteWheel = <EmoteWheel wheel={wheel} onSend={(slot) => emotes.current?.send(slot) ?? Promise.resolve({ ok: false, error: "Not connected yet" })} />
+
   if (error) return <ErrorState title="Table Unavailable" message={`${error}. It may have closed.`} />
   if (!table) return <p className="page-shell text-lg text-[#d8cfcf]">Loading table…</p>
 
   return (
-    <div className={`mx-auto grid w-full max-w-[1280px] gap-6 px-4 py-8 sm:px-6 md:gap-x-12 md:gap-y-12 xl:gap-x-14 ${table.chatEnabled ? "md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 md:col-span-full">
-      <div className="flex min-w-0 items-center gap-3">
-        <button type="button" onClick={leave} className="secondary-action small shrink-0 gap-1.5">
-          <Icon d={LEAVE} size={14} />
-          Leave
+    <div className={`mx-auto grid w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6 md:gap-x-12 md:gap-y-12 xl:gap-x-14 ${table.chatEnabled ? "md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]" : ""}`}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 md:col-span-full">
+      <div className={`flex min-w-0 items-center gap-3 ${isMobile ? "w-full" : ""}`}>
+        <button
+          type="button"
+          onClick={handleLeaveClick}
+          aria-label={isMobile ? "Leave table" : undefined}
+          className={`secondary-action small shrink-0 gap-1.5 ${isMobile ? "icon-action" : ""}`}
+        >
+          <Icon d={LEAVE} size={isMobile ? 22 : 14} />
+          {!isMobile && "Leave"}
         </button>
-        <h1 className="min-w-0 truncate text-3xl font-bold">{table.name}</h1>
+        <h1 className="min-w-0 truncate text-xl font-bold md:text-3xl">{table.name}</h1>
         {table.hostId === getCurrentUserId() && (
           <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Table settings" className="text-xl leading-none text-white/70 hover:text-white">
             ⋮
           </button>
         )}
+        <span className={isMobile ? "ml-auto" : ""}>
+          <RulesMenu />
+        </span>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-[#d8cfcf]">
-        <span>Min Bet <b className="ml-1 text-base text-white">${table.minimumBet}</b></span>
+      <div className="table-stakes flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#d8cfcf] md:gap-x-6">
+        <span>{isMobile ? "Bet" : "Min Bet"} <b className="ml-1 text-base text-white">${table.minimumBet}</b></span>
         <span>Ante <b className="ml-1 text-base text-white">${table.ante}</b></span>
-        <span>Buy-in <b className="ml-1 text-base text-white">${table.buyIn}</b></span>
-        <span>Max Players <b className="ml-1 text-base text-white">{table.maxPlayers}</b></span>
-        <RulesMenu />
+        <span>{isMobile ? "Buy" : "Buy-in"} <b className="ml-1 text-base text-white">${table.buyIn}</b></span>
+        <span>{isMobile ? "Seats" : "Max Players"} <b className="ml-1 text-base text-white">{table.maxPlayers}</b></span>
+        {seated && isMobile && <span className="ml-auto">{emoteWheel}</span>}
       </div>
       </div>
       {table.chatEnabled && (
-        <div className="order-last h-[28rem] md:order-none md:h-[520px]">
-          <ChatPanel
-            tableId={table.id}
-            userId={getCurrentUserId()}
-            seated={table.seats.some((seat) => seat.userId === getCurrentUserId())}
-          />
+        <div className="order-last h-[15rem] min-w-0 md:order-none md:h-[520px]">
+          <ChatPanel tableId={table.id} userId={getCurrentUserId()} seated={seated} />
         </div>
       )}
-      <div className="relative isolate mx-auto w-full min-w-0 max-w-[780px] px-2 sm:px-0 md:mt-10">
-        <div className="poker-table relative h-[436px] rounded-[44%/50%]">
+      <div className="relative isolate mx-auto mt-10 mb-6 w-full min-w-0 max-w-[780px] px-3 sm:my-0 sm:px-0 md:mt-10">
+        <div className={`poker-table relative ${isMobile ? "aspect-square rounded-full" : "h-[436px] rounded-[44%/50%]"}`}>
           {/* once the hand is paid out, the pot glides to the winner (each share to its winner in a split pot);
               the words stay for screen readers */}
           {view && Object.keys(view.winnings ?? {}).length > 0 ? (
@@ -213,7 +240,7 @@ export default function GameTable({ id }: { id: string }) {
               {Object.entries(view.winnings).map(([winnerId, chips]) => {
                 const seat = seats.find((s) => s.userId === winnerId)
                 if (!seat) return null
-                const to = seatPosition(seat.seatNumber, table.maxPlayers)
+                const to = seatPosition(seat.seatNumber, table.maxPlayers, isMobile)
                 return (
                   <div
                     key={winnerId}
@@ -247,7 +274,7 @@ export default function GameTable({ id }: { id: string }) {
           {/* every seat has a fixed spot by seat number, so players don't move as others join or leave */}
           {Array.from({ length: table.maxPlayers }, (_, seatNumber) => {
             const seat = seats.find((s) => s.seatNumber === seatNumber)
-            const position = seatPosition(seatNumber, table.maxPlayers)
+            const position = seatPosition(seatNumber, table.maxPlayers, isMobile)
             if (!seat) {
               return (
                 <div key={`open-${seatNumber}`} className="absolute -translate-x-1/2 -translate-y-1/2" style={position}>
@@ -258,14 +285,14 @@ export default function GameTable({ id }: { id: string }) {
             const mine = seat.userId === getCurrentUserId()
             const name = mine ? "Me" : seat.username
             // the game's view of this player; `live.seat` is their place in the game's turn order, not the table seat
-            const live = view?.players.find((p) => p.id === seat.userId)
+            const live = findLivePlayer(view, tableSeats, seat.userId)
             const won = view?.winners.includes(seat.userId)
-            const bot = !tableSeats.some((s) => s.userId === seat.userId)
+            const bot = live ? (live.isBot ?? live.id.startsWith("bot-")) : Boolean(seat.isBot)
             const folded = live?.status === "folded"
             const watching = view !== null && !live
             const toAct = live !== undefined && live.seat === view?.toActSeat
             const dealer = live !== undefined && live.seat === view?.dealerSeat
-            const fanned = live && live.cardCount > 0 && (!folded || live.cards)
+            const fanned = live && live.cardCount > 0 && (!folded || live.cards) && (!isMobile || Boolean(live.cards))
             // winning (gold) and bot (blue) rings beat a border's colour; the turn ring is drawn
             // separately ("on-turn") so a glowing border never looks like a turn indicator
             const border = bot ? undefined : seat.cosmetics?.avatar_border
@@ -297,15 +324,15 @@ export default function GameTable({ id }: { id: string }) {
                     </div>
                   )}
                   {won && (
-                    <svg viewBox="0 0 24 16" fill="#e8b84a" aria-label="Winner" className="absolute -top-3 left-1/2 z-10 h-5 w-7 -translate-x-1/2">
-                      <path d="M0 16 L2 4 L7 9 L12 0 L17 9 L22 4 L24 16 Z" />
-                    </svg>
+                    <span role="img" aria-label="Winner" className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2 text-[#e8b84a]">
+                      <Icon d={CROWN} size={18} />
+                    </span>
                   )}
                   <div
                     className={`seat-portrait ${won ? "winner" : ""} ${toAct ? "on-turn" : ""} ${bot ? "bot" : ""} ${ringAnimation}`}
                     style={portraitStyle}
                   >
-                    {bot ? <span className="text-xl font-bold text-[#72bbea]">BOT</span> : <Avatar username={name} url={seat.cosmetics?.avatar?.assetUrl ?? seat.avatarUrl} />}
+                    {bot ? <span className="bot-label">BOT</span> : <Avatar username={name} url={seat.cosmetics?.avatar?.assetUrl ?? seat.avatarUrl} />}
                     {!bot && <AvatarBadge badge={seat.badge} size={26} />}
                     {dealer && (
                       <span className="dealer-chip" aria-label="Dealer">
@@ -335,11 +362,7 @@ export default function GameTable({ id }: { id: string }) {
                 onToggle={toggleCard}
               />
             )}
-            {seated && (
-              <div className="absolute bottom-2 right-0 z-20">
-                <EmoteWheel wheel={wheel} onSend={(slot) => emotes.current?.send(slot) ?? Promise.resolve({ ok: false, error: "Not connected yet" })} />
-              </div>
-            )}
+            {seated && !isMobile && <div className="absolute bottom-2 right-0 z-20">{emoteWheel}</div>}
           </div>
         )}
         {canDraw && view && (
@@ -364,7 +387,7 @@ export default function GameTable({ id }: { id: string }) {
           </div>
         )}
         {view && !canDraw && !spectating && view.toActSeat === view.you.seat && (
-          <div className="mt-6">
+          <div className="mt-3 md:mt-6">
             <ActionBar
               key={`${view.toActSeat}-${view.round?.currentBet}`}
               legalActions={view.you.legalActions}
@@ -375,6 +398,14 @@ export default function GameTable({ id }: { id: string }) {
         )}
       </div>
       {settingsOpen && <RoomSettings table={table} onClose={() => setSettingsOpen(false)} />}
+      {confirmLeaveOpen && (
+        <LeaveConfirmModal
+          summary={leaveSummary}
+          leaving={leaving}
+          onConfirm={confirmLeave}
+          onCancel={() => setConfirmLeaveOpen(false)}
+        />
+      )}
     </div>
   )
 }

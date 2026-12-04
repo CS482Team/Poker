@@ -7,9 +7,11 @@ import Icon, { WATCH } from "@/component/common/Icon"
 import PromoModal from "@/component/ads/PromoModal"
 import { fetchActiveAds } from "@/service/AdService"
 import { fetchActiveEvent } from "@/service/EventService"
+import { useIsMobile } from "@/hook/useIsMobile"
 import { useEffect, useState } from "react"
 
 export default function AdBanner() {
+  const isMobile = useIsMobile()
   const [sideAds, setSideAds] = useState<Ad[]>([])
   const [event, setEvent] = useState<PromoEvent | null>(null)
   const [watching, setWatching] = useState<Ad | null>(null)
@@ -28,8 +30,25 @@ export default function AdBanner() {
       .catch(() => setEvent(null))
   }, [])
 
+  const phoneAd = sideAds[0]
+
   return (
     <>
+      {isMobile && phoneAd && (
+        <div className="banner-row">
+          <button type="button" onClick={() => setWatching(phoneAd)} className="panel phone-ad">
+            {phoneAd.imageUrl && <img src={phoneAd.imageUrl} alt="" className="phone-ad-thumb" />}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[9px] font-bold uppercase tracking-[.16em] text-[#8f8b8b]">Advertisement</span>
+              <strong className="mt-0.5 block truncate text-[15px] font-semibold leading-tight text-[#f5f2ef]">{phoneAd.title}</strong>
+            </span>
+            <span className="secondary-action small phone-ad-reward">
+              <span className="chip" aria-hidden />
+              +{phoneAd.rewardAmount}
+            </span>
+          </button>
+        </div>
+      )}
       {event && (
         <div className="banner-row">
           <button type="button" onClick={() => setShowingEvent(true)} className="ad-banner promo-banner cursor-pointer transition hover:brightness-105">

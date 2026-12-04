@@ -1030,6 +1030,13 @@ input[type="checkbox"]:checked::after {
 .playing-card.compact .card-suit { display: none; }
 
 /* The local hand overlaps like it's held */
+.bot-label { color: #72bbea; font-size: 24px; font-weight: 700; }
+.card-face { display: block; flex-shrink: 0; }
+.card-sm { width: 44px; height: 62px; }
+.card-md { width: 40px; height: 56px; }
+.card-lg { width: 100px; height: 140px; }
+.card-fan > * + * { margin-left: -20px; }
+
 .hand-row { display: flex; justify-content: center; }
 .hand-row > * { margin-left: -8px; }
 .hand-row > *:first-child { margin-left: 0; }
@@ -1717,7 +1724,7 @@ div.card-back-preview::after {
 .shop-price span { color: #e0a65e; font-size: 26px; font-weight: 700; }
 
 /* the red buy button, matching the Shop button in the navbar */
-.primary-action.buy-action {
+.primary-action.buy-action, .primary-action.danger {
   background: linear-gradient(180deg, #b3252b, #7f1418);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(0, 0, 0, .3);
 }

@@ -206,7 +206,7 @@ function AddFriendForm({ onAdd, busy }: { onAdd: (username: string) => Promise<b
   }
 
   return (
-    <form onSubmit={submit} className="panel mb-4 flex flex-wrap items-center gap-3 p-4">
+    <form onSubmit={submit} className="panel mb-4 grid gap-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
       <label htmlFor="friend-username" className="font-semibold">Add a friend</label>
       <input
         id="friend-username"
@@ -215,9 +215,9 @@ function AddFriendForm({ onAdd, busy }: { onAdd: (username: string) => Promise<b
         placeholder="Their username"
         maxLength={20}
         autoComplete="off"
-        className="min-w-0 flex-1 rounded-md border border-white/15 bg-black/30 px-3 py-2"
+        className="min-w-0 rounded-md border border-white/15 bg-black/30 px-3 py-2"
       />
-      <button type="submit" disabled={busy || username.trim().length < 3} className="primary-action small gap-1.5 disabled:opacity-40">
+      <button type="submit" disabled={busy || username.trim().length < 3} className="primary-action small justify-center gap-1.5 disabled:opacity-40">
         <Icon d={USER_PLUS} size={16} />
         Send request
       </button>

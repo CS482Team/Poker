@@ -126,7 +126,7 @@ export default function PlayerHistory() {
                     </button>
                   ) : (
                     <button type="button" aria-label="Ban player" title="Ban player" onClick={() => setRemoving(true)} className={`${ICON} hover:text-red-300`}>
-                      <Icon d="" solid={GAVEL} size={18} />
+                      <Icon d={GAVEL} size={18} />
                     </button>
                   )}
                   <button type="button" aria-label="Reset password" title="Reset password" onClick={() => setResetting(true)} className={ICON}>

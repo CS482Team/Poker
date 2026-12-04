@@ -16,7 +16,7 @@ export default function BalanceDisplay() {
   useEffect(() => onBalanceChange(setBalance), [])
 
   return (
-    <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-2 pr-4 text-base font-semibold text-white">
+    <span className="balance-pill flex items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-2 pr-4 text-base font-semibold text-white">
       <span className="chip" aria-hidden />
       {balance === null ? "…" : `$${balance.toLocaleString()}`}
     </span>

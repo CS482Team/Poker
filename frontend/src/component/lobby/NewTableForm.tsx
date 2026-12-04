@@ -3,7 +3,7 @@
 import Stepper from "@/component/common/Stepper"
 import { setCurrentTableId } from "@/service/CurrentTableService"
 import { createTable, joinTable } from "@/service/TableService"
-import { fetchUsername, getCurrentUserId } from "@/service/UserService"
+import { fetchUsername, getCurrentUserId, getCurrentUsername } from "@/service/UserService"
 import { MAX_PLAYERS, MIN_PLAYERS } from "@shared/Rules"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -19,6 +19,10 @@ function Money({ children }: { children: React.ReactNode }) {
       <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b5a9a9]">$</span>
     </span>
   )
+}
+
+function isDefaultName(name: string) {
+  return name === "" || name.endsWith("'s room")
 }
 
 export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
@@ -37,8 +41,12 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
   }
 
   useEffect(() => {
-    fetchUsername(getCurrentUserId())
-      .then((username) => setName((current) => current || `${username}'s room`))
+    const room = (username: string) => `${username}'s room`
+    setName((current) => current || room(getCurrentUsername() || "New"))
+    const userId = getCurrentUserId()
+    if (!userId) return
+    fetchUsername(userId)
+      .then((username) => setName((current) => (isDefaultName(current) ? room(username) : current)))
       .catch(() => {})
   }, [])
 

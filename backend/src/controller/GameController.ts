@@ -1,7 +1,8 @@
 import type { Request, Response } from "express"
 import type { ActionType, PlayerAction } from "../../../shared/Actions"
 import type { GameState } from "../../../shared/GameState"
-import { closeVote, drawCards, hasVote, humanTurn, isBotTurn, nextHand, openVote, playBot, setTurnDeadline, setVoteNeeded, takeAction, timeOut, voteToPlayAgain, voteWon } from "../services/GameService"
+import { closeVote, drawCards, hasVote, humanTurn, isBotTurn, nextHand, openVote, playBot, setTurnDeadline, setVoteNeeded, sittingOut, takeAction, timeOut, voteToPlayAgain, voteWon } from "../services/GameService"
+import { cashOutAndRemove } from "../services/SeatService"
 import { getTable } from "../dao/TableDAO"
 import type { ActError, DrawCardsError } from "../services/GameService"
 import { sendViews } from "../socket/io"
@@ -63,7 +64,20 @@ async function startTurnTimer(tableId: string) {
   turnTimers.set(tableId, setTimeout(() => {
     const game = timeOut(tableId, turn)
     if (game) sendGame(game)
+    dropSittingOut(tableId).catch(console.error)
   }, TURN_TIME))
+}
+
+export async function removeFromTable(tableId: string, userId: string, reason?: string) {
+  const game = await cashOutAndRemove(tableId, userId, reason)
+  if (game) sendGame(game)
+  await recountVote(tableId)
+}
+
+async function dropSittingOut(tableId: string) {
+  for (const userId of sittingOut(tableId)) {
+    await removeFromTable(tableId, userId, "was removed for sitting out")
+  }
 }
 
 export function againController(req: Request, res: Response): void {

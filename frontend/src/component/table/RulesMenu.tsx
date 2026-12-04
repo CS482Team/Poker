@@ -6,6 +6,7 @@ import { HAND_RANKINGS } from "@/util/HandRankings"
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { useIsMobile } from "@/hook/useIsMobile"
 
 const STEPS = [
   ["Ante", "Everyone pays into the pot."],
@@ -39,6 +40,7 @@ const BASE_W = 422
 const BASE_H = 610
 
 export default function RulesMenu() {
+  const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
   const [section, setSection] = useState<Section>("rankings")
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
@@ -123,15 +125,15 @@ export default function RulesMenu() {
           aria-label="How to play"
           aria-hidden={!open}
           inert={!open}
-          style={{
+          style={isMobile ? undefined : {
             width: BASE_W * scale,
             height: BASE_H * scale,
             ...(pos ? { left: pos.x, top: pos.y, right: "auto", translate: "none" } : {}),
           }}
           className={`rules-menu ${open ? "open" : ""}`}
         >
-          <div className="rules-stage" style={{ width: BASE_W, height: BASE_H, transform: `scale(${scale})` }}>
-            <div className="rules-head" onPointerDown={startDrag}>
+          <div className="rules-stage" style={isMobile ? undefined : { width: BASE_W, height: BASE_H, transform: `scale(${scale})` }}>
+            <div className="rules-head" onPointerDown={isMobile ? undefined : startDrag}>
               <span className="mr-1.5 flex items-center text-[#9e9393]">
                 <Icon d={BOOK} size={17} />
               </span>
@@ -143,7 +145,7 @@ export default function RulesMenu() {
             </div>
             <div className="rules-body">{section === "rankings" ? <Rankings /> : <Rules />}</div>
           </div>
-          <div className="rules-resize" onPointerDown={startResize} aria-hidden="true" />
+          {!isMobile && <div className="rules-resize" onPointerDown={startResize} aria-hidden="true" />}
         </div>,
         document.body,
       )}

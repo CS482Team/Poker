@@ -17,7 +17,7 @@ describe("AdminPanel", () => {
   it("sends non admins to the lobby", async () => {
     jest.mocked(isAdmin).mockResolvedValue(false)
     render(<AdminPanel />)
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/dashboard"))
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/"))
   })
 
   it("shows ads, players and reports", async () => {

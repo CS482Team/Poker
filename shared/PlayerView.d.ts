@@ -13,6 +13,9 @@ export interface PublicPlayer {
   cardCount: number
   cards?: Card[] | null
   handName?: string | null
+  isBot?: boolean
+  left?: boolean
+  contributed?: number
 }
 
 export interface PlayerView {

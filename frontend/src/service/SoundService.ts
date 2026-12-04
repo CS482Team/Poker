@@ -7,9 +7,10 @@ export interface SoundSettings {
   music: number
   effects: number
   muted: boolean
+  musicMuted: boolean
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { music: 0.2, effects: 0.8, muted: false }
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { music: 0.1, effects: 0.25, muted: false, musicMuted: true }
 
 // files live in frontend/public/sound/; `level` evens out how loud each recording is
 const EFFECTS: Record<SoundEffect, { src: string; level: number }> = {
@@ -24,6 +25,7 @@ const EFFECTS: Record<SoundEffect, { src: string; level: number }> = {
 }
 const MUSIC_SRC = "/sound/music.ogg"
 const STORAGE_KEY = "hd-sound"
+const MUSIC_MUTED_KEY = "hd-music-muted"
 
 let settings: SoundSettings = loadSettings()
 const listeners = new Set<() => void>()
@@ -35,15 +37,22 @@ export function getSoundSettings(): SoundSettings {
 
 /** changes some settings, saves them and applies them straight away (including to music that's playing) */
 export function setSoundSettings(change: Partial<SoundSettings>): void {
+  const nextMusicMuted = change.musicMuted ?? (change.music !== undefined && change.music > 0 ? false : settings.musicMuted)
+  const nextMusic = change.music !== undefined
+    ? clamp(change.music)
+    : nextMusicMuted === false && settings.music === 0
+      ? DEFAULT_SOUND_SETTINGS.music
+      : settings.music
   settings = {
-    music: clamp(change.music ?? settings.music),
+    music: nextMusic,
     effects: clamp(change.effects ?? settings.effects),
     muted: change.muted ?? settings.muted,
+    musicMuted: nextMusicMuted,
   }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ music: settings.music, effects: settings.effects, muted: settings.muted }))
+    sessionStorage.setItem(MUSIC_MUTED_KEY, String(settings.musicMuted))
   } catch {
-    // storage can be blocked (private windows); the settings still apply for this visit
   }
   applyMusic()
   listeners.forEach((listener) => listener())
@@ -75,7 +84,7 @@ export function startMusic(): void {
 function applyMusic() {
   if (!music) return
   music.volume = settings.music
-  if (settings.muted || settings.music === 0) music.pause()
+  if (settings.muted || settings.musicMuted || settings.music === 0) music.pause()
   else quietly(music.play())
 }
 
@@ -91,8 +100,9 @@ function clamp(volume: number) {
 function loadSettings(): SoundSettings {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")
-    return saved ? { ...DEFAULT_SOUND_SETTINGS, ...saved } : DEFAULT_SOUND_SETTINGS
+    const musicMuted = sessionStorage.getItem(MUSIC_MUTED_KEY) !== "false"
+    return saved ? { ...DEFAULT_SOUND_SETTINGS, ...saved, musicMuted } : { ...DEFAULT_SOUND_SETTINGS, musicMuted }
   } catch {
-    return DEFAULT_SOUND_SETTINGS // unreadable, or no storage (e.g. the server render)
+    return DEFAULT_SOUND_SETTINGS
   }
 }

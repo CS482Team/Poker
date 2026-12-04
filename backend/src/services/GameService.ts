@@ -26,6 +26,27 @@ const votes = new Map<string, { voters: Set<PlayerId>; needed: number; readyAt: 
 const turnDeadlines = new Map<string, number>()
 const starting = new Set<string>()
 const leavers = new Map<string, Set<PlayerId>>()
+const timeoutStreaks = new Map<string, number>()
+
+export const TIMEOUT_LIMIT = 3
+
+function streakKey(tableId: string, playerId: PlayerId) {
+  return `${tableId}:${playerId}`
+}
+
+export function timeoutStreak(tableId: string, playerId: PlayerId): number {
+  return timeoutStreaks.get(streakKey(tableId, playerId)) ?? 0
+}
+
+export function clearTimeoutStreak(tableId: string, playerId: PlayerId) {
+  timeoutStreaks.delete(streakKey(tableId, playerId))
+}
+
+export function sittingOut(tableId: string, limit = TIMEOUT_LIMIT): PlayerId[] {
+  const game = gameDAO.findByTable(tableId)
+  if (!game) return []
+  return game.players.filter(p => !p.botFlag && timeoutStreak(tableId, p.id) >= limit).map(p => p.id)
+}
 
 // Table settings from the database → the engine's config
 export function configForTable(table: Pick<Table, "ante" | "minimumBet">): TableConfig {
@@ -67,8 +88,10 @@ export function getTableView(tableId: string, userId: PlayerId): PlayerView | nu
 }
 
 function toPlayerView(game: GameState, playerId: PlayerId): PlayerView | null {
-  const seat = game.players.findIndex(p => p.id === playerId)
-  const me = game.players[seat]
+  const leftSet = leavers.get(game.id)
+  const hasLeft = leftSet?.has(playerId) ?? false
+  const seat = hasLeft ? -1 : game.players.findIndex(p => p.id === playerId)
+  const me = seat >= 0 ? game.players[seat] : undefined
 
   return {
     gameId: game.id,
@@ -91,6 +114,9 @@ function toPlayerView(game: GameState, playerId: PlayerId): PlayerView | null {
       cardCount: p.hand.length,
       cards: showsCards(game) && p.hand.length > 0 ? p.hand : null,
       handName: showsCards(game) && p.hand.length > 0 ? handName(p) : null,
+      isBot: p.botFlag === true,
+      left: leftSet?.has(p.id) ?? false,
+      contributed: p.totalContributed,
     })),
     winners: game.winners,
     winnings: game.winnings,
@@ -161,13 +187,14 @@ export function timeOut(tableId: string, turn: string): GameState | null {
   const game = gameDAO.findByTable(tableId)
   if (!game || humanTurn(tableId) !== turn) return null
   const player = game.players[game.toActIndex!]!
-  if (game.phase === "draw") {
-    const result = drawCards(game.id, player.id, [])
-    return result.ok ? result.value : null
-  }
+  const streak = timeoutStreak(tableId, player.id)
   const canCheck = getLegalActions(game, player.id).some(a => a.type === "check")
-  const result = takeAction(game.id, player.id, { type: canCheck ? "check" : "fold" })
-  return result.ok ? result.value : null
+  const result = game.phase === "draw"
+    ? drawCards(game.id, player.id, [])
+    : takeAction(game.id, player.id, { type: canCheck ? "check" : "fold" })
+  if (!result.ok) return null
+  timeoutStreaks.set(streakKey(tableId, player.id), streak + 1)
+  return result.value
 }
 
 // Bots for the table: last hand's bots keep their chips and names; new ones get a buy-in and a name not already used
@@ -229,6 +256,7 @@ async function saveResult(game: GameState) {
 
 export function leaveGame(tableId: string, playerId: PlayerId): GameState | null {
   const found = gameDAO.findByTable(tableId)
+  clearTimeoutStreak(tableId, playerId)
   if (found) leavers.set(found.id, (leavers.get(found.id) ?? new Set()).add(playerId))
   if (!found || found.phase === "hand-complete") return found
 
@@ -267,6 +295,7 @@ export function takeAction(gameId: string, playerId: PlayerId, action: PlayerAct
   if (!game) return { ok: false, error: "game-not-found" }
   const result = applyAction(game, playerId, action)
   if (!result.ok) return result
+  clearTimeoutStreak(game.tableId, playerId)
   logMove(game, result.value, playerId, action.type)
   const next = finishIfShowdown(result.value)
   gameDAO.save(next)
@@ -281,6 +310,7 @@ export function drawCards(gameId: string, playerId: PlayerId, discard: number[])
   if (!game) return { ok: false, error: "game-not-found" }
   const result = applyDraw(game, playerId, discard)
   if (!result.ok) return result
+  clearTimeoutStreak(game.tableId, playerId)
   logMove(game, result.value, playerId, "draw", discard.length)
   const next = finishIfShowdown(result.value)
   gameDAO.save(next)
@@ -296,6 +326,7 @@ function finishIfShowdown(game: GameState): GameState {
   game.winnings = Object.fromEntries(
     game.players.map((p, i) => [p.id, p.stack - before[i]!] as const).filter(([, won]) => won > 0),
   )
+  saveResult(game).catch(console.error)
   return game
 }
 

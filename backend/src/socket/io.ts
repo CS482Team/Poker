@@ -53,6 +53,13 @@ export async function broadcastChange(tableId: string) {
   io.to(LOBBY).emit("tables", await getAllTables())
 }
 
+export async function connectedUserIds(tableId: string): Promise<Set<string> | null> {
+  if (!io) return null
+  const sockets = await io.in(tableId).fetchSockets()
+  const ids = sockets.map((socket) => socket.data.userId).filter((id): id is string => typeof id === "string")
+  return new Set(ids)
+}
+
 /* sends the latest game state to watchers */
 export async function sendViews(tableId: string) {
   if (!io) return
