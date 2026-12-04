@@ -1,13 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import AdWatchModal from "@/component/ads/AdWatchModal"
 import { claimAd, startWatching } from "@/service/AdService"
+import { fetchBalance } from "@/service/BalanceService"
 
 jest.mock("@/service/AdService", () => ({ startWatching: jest.fn(), claimAd: jest.fn() }))
+jest.mock("@/service/BalanceService", () => ({ fetchBalance: jest.fn(), announceBalance: jest.fn() }))
 
 const ad = { id: "a1", title: "Weekend bonus", rewardAmount: 500, active: true }
 
 beforeEach(() => {
   jest.resetAllMocks()
+  jest.mocked(fetchBalance).mockResolvedValue(0)
   jest.useFakeTimers()
 })
 

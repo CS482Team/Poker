@@ -41,12 +41,9 @@ export function useMyLoadout(): Loadout {
 
   useEffect(() => {
     const userId = getCurrentUserId()
-    if (!userId) {
-      setLoadout({})
-      return
-    }
     let active = true
-    loadFor(userId)
+    const load = userId ? loadFor(userId) : Promise.resolve({})
+    load
       .then((next) => active && setLoadout(next))
       .catch(() => active && setLoadout({}))
     return () => {

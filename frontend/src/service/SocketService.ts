@@ -23,8 +23,8 @@ function releaseSocket(socket: Socket) {
 }
 
 export function subscribeSocket(
-  joins: [string, unknown?, ((...args: any[]) => void)?][],
-  handlers: Record<string, (data: any) => void>,
+  joins: [string, unknown?, ((...args: unknown[]) => void)?][],
+  handlers: Record<string, (data: unknown) => void>,
 ) {
   const socket = acquireSocket()
   const emitJoins = () => {
@@ -47,13 +47,20 @@ export function subscribeSocket(
 }
 
 export function watchTable(tableId: string, onTable: (table: Table) => void, onView: (view: PlayerView | null) => void) {
-  return subscribeSocket([["watch", tableId], ["watchHand", tableId]], { table: onTable, view: onView }).stop
+  return subscribeSocket([["watch", tableId], ["watchHand", tableId]], {
+    table: (data) => onTable(data as Table),
+    view: (data) => onView(data as PlayerView | null),
+  }).stop
 }
 
 export function watchTables(onTables: (tables: Table[]) => void) {
-  return subscribeSocket([["watchLobby", undefined]], { tables: onTables }).stop
+  return subscribeSocket([["watchLobby", undefined]], {
+    tables: (data) => onTables(data as Table[]),
+  }).stop
 }
 
 export function watchBalance(onBalance: (balance: number) => void) {
-  return subscribeSocket([], { balance: onBalance }).stop
+  return subscribeSocket([], {
+    balance: (data) => onBalance(data as number),
+  }).stop
 }

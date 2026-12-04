@@ -7,7 +7,9 @@ export interface EmoteConnection {
 }
 
 export function watchEmotes(tableId: string, onPlayed: (played: EmotePlayed) => void): EmoteConnection {
-  const { socket, stop } = subscribeSocket([["emote:join", tableId]], { "emote:played": onPlayed })
+  const { socket, stop } = subscribeSocket([["emote:join", tableId]], {
+    "emote:played": (data) => onPlayed(data as EmotePlayed),
+  })
   return {
     send: (slot) => new Promise((resolve) => socket.emit("emote:send", { tableId, slot }, resolve)),
     stop,

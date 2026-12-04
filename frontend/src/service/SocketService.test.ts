@@ -1,5 +1,5 @@
 import { io } from "socket.io-client"
-import { watchTable, watchTables } from "@/service/SocketService"
+import { watchBalance, watchTable, watchTables } from "@/service/SocketService"
 
 jest.mock("@/app/supabaseClient", () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "token" } } }) } },
@@ -45,5 +45,13 @@ describe("socketService", () => {
     handlers.tables([])
     expect(socket.emit).toHaveBeenCalledWith("watchLobby", undefined)
     expect(onTables).toHaveBeenCalledWith([])
+  })
+
+  it("watches live balance updates", () => {
+    const onBalance = jest.fn()
+    const stop = watchBalance(onBalance)
+    handlers.balance(1500)
+    expect(onBalance).toHaveBeenCalledWith(1500)
+    stop()
   })
 })

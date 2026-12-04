@@ -11,7 +11,10 @@ export function watchChat(
   onHistory: (messages: ChatMessage[]) => void,
   onMessage: (message: ChatMessage) => void,
 ): ChatConnection {
-  const { socket, stop } = subscribeSocket([["chat:join", tableId, onHistory]], { "chat:message": onMessage })
+  const { socket, stop } = subscribeSocket(
+    [["chat:join", tableId, onHistory as (...args: unknown[]) => void]],
+    { "chat:message": (data) => onMessage(data as ChatMessage) },
+  )
   return {
     send: (body) => new Promise((resolve) => socket.emit("chat:send", { tableId, body }, resolve)),
     stop,

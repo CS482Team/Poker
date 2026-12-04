@@ -25,7 +25,6 @@ export default function AdBanner() {
   useEffect(() => {
     const query = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 1760px)") : null
     if (!query) return
-    setShowRails(query.matches)
     const update = () => setShowRails(query.matches)
     query.addEventListener("change", update)
     return () => query.removeEventListener("change", update)

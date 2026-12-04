@@ -41,15 +41,8 @@ export default function MobileNav() {
   const onAuthPage = pathname === "/login" || pathname === "/signup"
 
   useEffect(() => {
-    if (onAuthPage) {
-      setAdmin(false)
-      setPicture(null)
-      setBadge(null)
-      return
-    }
-    if (isGuest()) {
-      setAdmin(false)
-    } else {
+    if (onAuthPage) return
+    if (!isGuest()) {
       isAdmin().then(setAdmin).catch(() => setAdmin(false))
     }
     fetchMyProfile()
