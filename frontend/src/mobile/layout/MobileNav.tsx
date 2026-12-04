@@ -38,24 +38,39 @@ export default function MobileNav() {
     return watchTable(tableId, () => {}, (view) => setMyTurn(!!view && view.you.seat >= 0 && view.toActSeat === view.you.seat))
   }, [tableId])
 
+  const onAuthPage = pathname === "/login" || pathname === "/signup"
+
   useEffect(() => {
-    isAdmin().then(setAdmin).catch(() => setAdmin(false))
+    if (onAuthPage) {
+      setAdmin(false)
+      setPicture(null)
+      setBadge(null)
+      return
+    }
+    if (isGuest()) {
+      setAdmin(false)
+    } else {
+      isAdmin().then(setAdmin).catch(() => setAdmin(false))
+    }
     fetchMyProfile()
       .then((profile) => {
         setPicture(profile.avatarUrl)
         setBadge(featuredBadge(profile.badges ?? []))
       })
-      .catch(() => setPicture(null))
-  }, [])
+      .catch(() => {
+        setPicture(null)
+        setBadge(null)
+      })
+  }, [onAuthPage])
 
   useEffect(() => {
-    if (isGuest()) return
+    if (onAuthPage || isGuest()) return
     fetchFriends()
       .then((list) => setRequests(list.incoming.length))
       .catch(() => setRequests(0))
-  }, [sheetOpen, pathname])
+  }, [sheetOpen, onAuthPage])
 
-  if (pathname === "/login" || pathname === "/signup") return null
+  if (onAuthPage) return null
 
   const avatarUrl = loadout.avatar?.assetUrl ?? picture
   const border = loadout.avatar_border
@@ -67,13 +82,15 @@ export default function MobileNav() {
     <>
       <header className="site-header m-top-bar">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/" aria-label="Hearts & Diamonds, back to the lobby" className="nav-mark flex min-w-0 items-center gap-1.5 rounded-md text-xl leading-none">
-            <Image src="/logo.svg" alt="" width={20} height={20} unoptimized />
-            H&amp;D
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <Link href="/" aria-label="Hearts & Diamonds, back to the lobby" className="nav-mark flex min-w-0 items-center gap-1.5 rounded-md text-xl leading-none">
+              <Image src="/logo.svg" alt="" width={20} height={20} unoptimized />
+              H&amp;D
+            </Link>
+            <VolumeControl />
+          </div>
           <div className="flex items-center gap-2">
             <BalanceDisplay />
-            <VolumeControl />
             <button
               type="button"
               aria-label={requests > 0 ? `Profile menu, ${requests} friend request${requests === 1 ? "" : "s"}` : "Profile menu"}

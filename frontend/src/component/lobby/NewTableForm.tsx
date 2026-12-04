@@ -72,14 +72,14 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
             ×
           </button>
         </div>
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <label className={`${labelClass} sm:col-span-2`}>
+        <div className="grid grid-cols-2 gap-3 p-4">
+          <label className={`${labelClass} col-span-2`}>
             Table Name
             <input required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
           </label>
           <Stepper label="Seats" value={maxPlayers} min={MIN_PLAYERS} max={MAX_PLAYERS} onChange={changeSeats} />
           <Stepper label="Bots" value={botCount} min={0} max={maxPlayers - 1} onChange={setBotCount} />
-          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+          <div className="col-span-2 grid grid-cols-3 gap-2.5">
             <label className={labelClass}>
               Buy In
               <Money>
@@ -99,8 +99,8 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
               </Money>
             </label>
           </div>
-          {error && <p className="text-sm text-red-400 sm:col-span-2">{error}</p>}
-          <div className="mt-3 flex justify-end sm:col-span-2">
+          {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
+          <div className="col-span-2 mt-1 flex justify-end">
             <button type="submit" className="primary-action">
               Create
             </button>

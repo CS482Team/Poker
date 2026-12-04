@@ -122,6 +122,7 @@ function toPlayerView(game: GameState, playerId: PlayerId): PlayerView | null {
     winnings: game.winnings,
     playAgain: voteView(game.tableId, playerId),
     turnEndsAt: turnDeadlines.get(game.tableId) ?? null,
+    serverTime: Date.now(),
   }
 }
 
@@ -282,8 +283,11 @@ export function leaveGame(tableId: string, playerId: PlayerId): GameState | null
 
 export function endGame(tableId: string) {
   const game = gameDAO.findByTable(tableId)
-  if (game) gameDAO.delete(game.id)
-  if (game) leavers.delete(game.id)
+  if (game) {
+    gameDAO.delete(game.id)
+    leavers.delete(game.id)
+    matches.delete(game.id)
+  }
   votes.delete(tableId)
   turnDeadlines.delete(tableId)
 }

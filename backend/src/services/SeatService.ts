@@ -6,11 +6,13 @@ import { getBalance, getUsername, setBalance } from "../dao/UserDAO"
 import { sendSystemMessage } from "./ChatService"
 import { endGame, leaveGame } from "./GameService"
 import { forgetPresence } from "./PresenceService"
-import { broadcastChange, broadcastChat } from "../socket/io"
+import { broadcastChange, broadcastChat, emitBalance } from "../socket/io"
 
 export async function changeBalance(userId: string, delta: number, reason: string) {
-  await setBalance(userId, (await getBalance(userId)) + delta)
+  const next = (await getBalance(userId)) + delta
+  await setBalance(userId, next)
   await logBalanceChange(userId, delta, reason)
+  emitBalance(userId, next)
 }
 
 export async function announce(tableId: string, userId: string, event: string) {

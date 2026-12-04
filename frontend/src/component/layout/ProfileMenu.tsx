@@ -108,7 +108,7 @@ export default function ProfileMenu() {
         </div>
       )}
       {confirmingLogOut && (
-        <Modal title="Log out?" confirmLabel="Log out" onConfirm={logOut} onClose={() => setConfirmingLogOut(false)}>
+        <Modal title="Log out?" confirmLabel="Log out" danger onConfirm={logOut} onClose={() => setConfirmingLogOut(false)}>
           <p className="text-sm leading-relaxed text-[#d8cfcf]">You&apos;ll be signed out of this browser. Any table you&apos;re sitting at will cash you out.</p>
         </Modal>
       )}

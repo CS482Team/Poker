@@ -12,10 +12,24 @@ import { useEffect, useState } from "react"
 
 export default function AdBanner() {
   const isMobile = useIsMobile()
+  const [showRails, setShowRails] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(min-width: 1760px)").matches
+      : true,
+  )
   const [sideAds, setSideAds] = useState<Ad[]>([])
   const [event, setEvent] = useState<PromoEvent | null>(null)
   const [watching, setWatching] = useState<Ad | null>(null)
   const [showingEvent, setShowingEvent] = useState(false)
+
+  useEffect(() => {
+    const query = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 1760px)") : null
+    if (!query) return
+    setShowRails(query.matches)
+    const update = () => setShowRails(query.matches)
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
 
   useEffect(() => {
     fetchActiveAds()
@@ -58,7 +72,7 @@ export default function AdBanner() {
         </div>
       )}
       {showingEvent && event && <PromoModal event={event} onClose={() => setShowingEvent(false)} />}
-      {sideAds.map((ad, i) => (
+      {showRails && sideAds.map((ad, i) => (
         <button key={i} type="button" onClick={() => setWatching(ad)} className={`ad-banner ad-rail ${i === 0 ? "left" : "right"} cursor-pointer transition`}>
           <p className="text-[12px] font-bold uppercase tracking-[.18em] text-white/60">Advertisement</p>
           {ad.imageUrl && <img src={ad.imageUrl} alt="" className="w-full rounded-md" />}

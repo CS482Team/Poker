@@ -15,8 +15,8 @@ const waitingBots = new Set<string>()
 const turnTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 export function sendGame(game: GameState) {
-  sendViews(game.tableId)
   if (game.phase === "hand-complete") {
+    sendViews(game.tableId)
     stopTurnTimer(game.tableId)
     startVote(game.tableId).catch(console.error)
   } else {
@@ -56,7 +56,10 @@ function stopTurnTimer(tableId: string) {
 async function startTurnTimer(tableId: string) {
   stopTurnTimer(tableId)
   const turn = humanTurn(tableId)
-  if (!turn || !(await getTable(tableId))?.turnTimerEnabled) return
+  if (!turn || !(await getTable(tableId))?.turnTimerEnabled) {
+    sendViews(tableId)
+    return
+  }
   if (humanTurn(tableId) !== turn) return
   stopTurnTimer(tableId)
   setTurnDeadline(tableId, Date.now() + TURN_TIME)
@@ -103,7 +106,6 @@ export function playBotLater(tableId: string) {
 
 async function dealNextHand(tableId: string) {
   await nextHand(tableId)
-  sendViews(tableId)
   playBotLater(tableId)
   await startTurnTimer(tableId)
 }

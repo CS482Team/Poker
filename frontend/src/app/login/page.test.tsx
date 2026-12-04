@@ -3,8 +3,6 @@ import Home from "@/app/login/page"
 
 const mockPush = jest.fn()
 
-jest.mock("@/service/ReportService", () => ({ requestPasswordReset: jest.fn() }))
-
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }))

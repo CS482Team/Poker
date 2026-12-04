@@ -3,6 +3,20 @@
     padding-bottom: calc(58px + max(env(safe-area-inset-bottom, 0px), 10px));
   }
 
+  .app-shell {
+    background-attachment: scroll;
+  }
+
+  .ad-banner {
+    backdrop-filter: none;
+  }
+
+  .poker-table::before,
+  .cosmetic-glow,
+  .cosmetic-shine {
+    animation: none;
+  }
+
   .site-header.m-top-bar {
     margin-bottom: 16px;
     padding-block: 11px;
@@ -353,12 +367,12 @@
   .bet-bar > div {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, .75fr) minmax(0, 1fr) minmax(0, 1.35fr);
     gap: 8px;
   }
 
   .bet-bar button, .bet-bar label {
-    height: 46px;
+    min-height: 46px;
     font-size: 18px;
   }
 
@@ -372,11 +386,15 @@
   .bet-bar > div > button {
     grid-row: 2;
     width: 100%;
-    padding: 0 8px;
+    padding: 6px 8px;
+    font-size: clamp(13px, 3.8vw, 17px);
+    line-height: 1.15;
+    white-space: nowrap;
   }
 
   .bet-bar > div > div > button {
     width: 46px;
+    height: 46px;
     padding: 0;
     font-size: 20px;
   }
@@ -492,8 +510,8 @@
   }
 
   .m-top-bar .sound-menu {
-    right: 0;
-    left: auto;
+    right: auto;
+    left: 0;
     width: min(240px, calc(100vw - 24px));
   }
 
@@ -534,5 +552,59 @@
     overflow-y: auto;
     align-items: safe center;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  }
+
+  body:has(.auth-page) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .auth-page {
+    min-height: 100dvh;
+    align-content: start;
+    background: linear-gradient(180deg, transparent, rgba(10, 2, 4, .72));
+  }
+
+  .auth-brand {
+    align-items: center;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 18px;
+    text-align: center;
+  }
+
+  .auth-suits {
+    height: 86px;
+    margin-bottom: 10px;
+    scale: .68;
+    transform-origin: center bottom;
+  }
+
+  .auth-title {
+    font-size: 2.35rem;
+  }
+
+  .auth-lede {
+    max-width: 320px;
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .auth-panel {
+    align-items: start;
+    padding: 20px 16px 32px;
+  }
+
+  .auth-card {
+    width: 100%;
+    padding: 22px 18px;
+  }
+
+  .auth-card .crud-field input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .auth-card .primary-action,
+  .auth-card .secondary-action {
+    min-height: 44px;
   }
 }

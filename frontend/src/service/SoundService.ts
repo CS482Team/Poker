@@ -29,7 +29,9 @@ const MUSIC_MUTED_KEY = "hd-music-muted"
 
 let settings: SoundSettings = loadSettings()
 const listeners = new Set<() => void>()
-let music: HTMLAudioElement | null = null // created on first startMusic, after the player has clicked something
+const effectPool = new Map<SoundEffect, HTMLAudioElement[]>()
+let music: HTMLAudioElement | null = null
+let musicStarted = false
 
 export function getSoundSettings(): SoundSettings {
   return settings
@@ -67,24 +69,39 @@ export function onSoundSettingsChange(listener: () => void): () => void {
 export function playEffect(name: SoundEffect): void {
   if (settings.muted || settings.effects === 0) return
   const { src, level } = EFFECTS[name]
-  const audio = new Audio(src) // a new element each time, so quick repeats can overlap
+  const pool = effectPool.get(name) ?? []
+  let audio = pool.find((a) => a.paused || a.ended)
+  if (!audio) {
+    audio = new Audio(src)
+    if (pool.length < 4) {
+      pool.push(audio)
+      effectPool.set(name, pool)
+    }
+  } else {
+    audio.currentTime = 0
+  }
   audio.volume = settings.effects * level
   quietly(audio.play())
 }
 
-/* browsers block sound until the player interacts with the page, so call this from a click or key press */
 export function startMusic(): void {
-  if (!music) {
-    music = new Audio(MUSIC_SRC)
-    music.loop = true
-  }
+  musicStarted = true
   applyMusic()
 }
 
+export function stopMusic(): void {
+  music?.pause()
+}
+
 function applyMusic() {
-  if (!music) return
+  const silent = settings.muted || settings.musicMuted || settings.music === 0
+  if (!music) {
+    if (!musicStarted || silent) return
+    music = new Audio(MUSIC_SRC)
+    music.loop = true
+  }
   music.volume = settings.music
-  if (settings.muted || settings.musicMuted || settings.music === 0) music.pause()
+  if (silent) music.pause()
   else quietly(music.play())
 }
 

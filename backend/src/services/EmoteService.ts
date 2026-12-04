@@ -14,9 +14,10 @@ export class EmoteError extends Error {
 
 export async function playEmote(tableId: string, userId: string, slot: EmoteSlot): Promise<EmotePlayed> {
   if (!EMOTE_SLOTS.includes(slot)) throw new EmoteError("Pick one of your four emote slots")
-  if (!(await isSeated(tableId, userId))) throw new EmoteError("Only seated players can use emotes")
+  const [seated, loadout] = await Promise.all([isSeated(tableId, userId), getLoadout(userId)])
+  if (!seated) throw new EmoteError("Only seated players can use emotes")
 
-  const emote = (await getLoadout(userId))[slot]
+  const emote = loadout[slot]
   if (!emote) throw new EmoteError("That wheel slot is empty")
 
   return { tableId, userId, emote }

@@ -377,4 +377,10 @@ describe("GameTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play Again?" }))
     expect(playAgain).toHaveBeenCalledWith(view.gameId)
   })
+
+  it("compensates turn timer for server/client clock skew", async () => {
+    const skewedServerNow = Date.now() - 12_000
+    await showView({ ...view, serverTime: skewedServerNow, turnEndsAt: skewedServerNow + 30_000 })
+    expect(screen.getByText("30s")).toBeInTheDocument()
+  })
 })

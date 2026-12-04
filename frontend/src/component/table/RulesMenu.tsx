@@ -42,6 +42,7 @@ const BASE_H = 610
 export default function RulesMenu() {
   const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [section, setSection] = useState<Section>("rankings")
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [scale, setScale] = useState(520 / BASE_H)
@@ -114,7 +115,7 @@ export default function RulesMenu() {
 
   return (
     <>
-      <button type="button" title="Guide" aria-expanded={open} onClick={() => setOpen(!open)} className="rules-button">
+      <button type="button" title="Guide" aria-expanded={open} onClick={() => { setLoaded(true); setOpen(!open) }} className="rules-button">
         <Icon d={BOOK} size={18} />
         <span>Guide</span>
       </button>
@@ -143,7 +144,7 @@ export default function RulesMenu() {
                 <Icon d={CROSS} size={16} />
               </button>
             </div>
-            <div className="rules-body">{section === "rankings" ? <Rankings /> : <Rules />}</div>
+            <div className="rules-body">{loaded && (section === "rankings" ? <Rankings /> : <Rules />)}</div>
           </div>
           {!isMobile && <div className="rules-resize" onPointerDown={startResize} aria-hidden="true" />}
         </div>,

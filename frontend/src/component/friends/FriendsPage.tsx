@@ -2,7 +2,7 @@
 
 /* body of /friends: add by username, then Friends / Requests / Recent players tabs */
 import Avatar from "@/component/cosmetic/Avatar"
-import Icon, { CHECK, CROSS, JOIN, RETURN, USER_PLUS } from "@/component/common/Icon"
+import Icon, { CHECK, CROSS, FRIENDS, JOIN, RETURN, USER_PLUS } from "@/component/common/Icon"
 import { getCurrentTableId, setCurrentTableId } from "@/service/CurrentTableService"
 import { acceptFriendRequest, fetchFriends, fetchRecentPlayers, removeFriend, sendFriendRequest } from "@/service/FriendService"
 import { joinTable } from "@/service/TableService"
@@ -87,10 +87,25 @@ export default function FriendsPage() {
   if (guest) {
     return (
       <div className="page-shell">
-        <h1 className="page-title mb-6">Friends</h1>
-        <section className="panel p-8 text-center text-lg">
-          <p>Sign up to keep a friends list and play with them again.</p>
-          <Link href="/signup" className="primary-action buy-action mt-5">Sign up</Link>
+        <div className="page-header">
+          <h1 className="page-title">Friends</h1>
+        </div>
+        <section className="panel flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex items-start gap-4">
+            <div className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-[#d8cfcf]">
+              <Icon d={FRIENDS} size={22} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-[#f5f2ef]">Friends list requires an account</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[#9e9393]">
+                Sign up to keep a friends list and join their tables anytime.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2.5 sm:justify-end">
+            <Link href="/login" className="secondary-action min-h-[44px] flex-1 sm:min-h-0 sm:flex-initial">Log in</Link>
+            <Link href="/signup" className="primary-action min-h-[44px] flex-1 sm:min-h-0 sm:flex-initial">Sign up</Link>
+          </div>
         </section>
       </div>
     )
@@ -215,7 +230,7 @@ function AddFriendForm({ onAdd, busy }: { onAdd: (username: string) => Promise<b
         placeholder="Their username"
         maxLength={20}
         autoComplete="off"
-        className="min-w-0 rounded-md border border-white/15 bg-black/30 px-3 py-2"
+        className="min-w-0 rounded-md border border-white/15 bg-black/30 px-3 py-2 text-base sm:text-sm"
       />
       <button type="submit" disabled={busy || username.trim().length < 3} className="primary-action small justify-center gap-1.5 disabled:opacity-40">
         <Icon d={USER_PLUS} size={16} />

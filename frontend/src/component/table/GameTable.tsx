@@ -11,8 +11,8 @@ import ErrorState from "@/component/common/ErrorState"
 import EmoteWheel from "@/component/table/EmoteWheel"
 import EmptySeat from "@/component/table/EmptySeat"
 import Icon, { CROWN, LEAVE } from "@/component/common/Icon"
-import RoomSettings from "@/component/table/RoomSettings"
 import RulesMenu from "@/component/table/RulesMenu"
+import dynamic from "next/dynamic"
 import { clearCurrentTableId } from "@/service/CurrentTableService"
 import { act, draw, playAgain } from "@/service/GameService"
 import { watchEmotes, type EmoteConnection } from "@/service/EmoteService"
@@ -22,8 +22,10 @@ import { fetchTable, leaveTable } from "@/service/TableService"
 import { getCurrentUserId } from "@/service/UserService"
 import { soundsForViewChange } from "@/util/Sound"
 import PlayerHand from "@/component/table/PlayerHand"
-import LeaveConfirmModal from "@/component/table/LeaveConfirmModal"
 import { useIsMobile } from "@/hook/useIsMobile"
+
+const RoomSettings = dynamic(() => import("@/component/table/RoomSettings"), { ssr: false })
+const LeaveConfirmModal = dynamic(() => import("@/component/table/LeaveConfirmModal"), { ssr: false })
 import { useMyLoadout } from "@/hook/useMyLoadout"
 import { buildSeats, findLivePlayer, getLeaveLossSummary } from "@/util/TableSeats"
 import type { EmotePlayed, ShopItem } from "@shared/Cosmetics"
@@ -71,13 +73,8 @@ export default function GameTable({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!view?.turnEndsAt && !view?.playAgain) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [view?.turnEndsAt, view?.playAgain])
+  const [clockOffset, setClockOffset] = useState(0)
+  const emoteTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set())
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -104,15 +101,18 @@ export default function GameTable({ id }: { id: string }) {
         clearCurrentTableId()
         setError(err.message)
       })
-    return watchTable(id, setTable, setView)
+    return watchTable(id, setTable, (nextView) => {
+      setClockOffset(nextView?.serverTime != null ? nextView.serverTime - Date.now() : 0)
+      setView(nextView)
+    })
   }, [id])
 
   function showEmote({ userId, emote }: EmotePlayed) {
     playEffect("emote")
     const key = Date.now() + Math.random()
     setBubbles((current) => ({ ...current, [userId]: { emote, key } }))
-    // remove it later, unless a newer emote from the same player has replaced it by then
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      emoteTimers.current.delete(timer)
       setBubbles((current) => {
         if (current[userId]?.key !== key) return current
         const rest = { ...current }
@@ -120,12 +120,17 @@ export default function GameTable({ id }: { id: string }) {
         return rest
       })
     }, EMOTE_SHOW_MS)
+    emoteTimers.current.add(timer)
   }
 
   useEffect(() => {
     const connection = watchEmotes(id, showEmote)
     emotes.current = connection
-    return () => connection.stop()
+    return () => {
+      connection.stop()
+      for (const timer of emoteTimers.current) clearTimeout(timer)
+      emoteTimers.current.clear()
+    }
   }, [id])
 
   // the sounds for whatever just changed: a deal, someone's action, your turn, a win
@@ -267,7 +272,7 @@ export default function GameTable({ id }: { id: string }) {
           {view && (
             <p className={`absolute bottom-[72px] left-1/2 -translate-x-1/2 whitespace-nowrap text-base ${actionError ? "text-red-300" : "text-white/75"}`}>
               <span>{actionError ?? statusText(view)}</span>
-              {!actionError && view.turnEndsAt && <span className="ml-2 tabular-nums text-white/50">{secondsLeft(view.turnEndsAt, now)}s</span>}
+              {!actionError && view.turnEndsAt && <Countdown target={view.turnEndsAt} offset={clockOffset} className="ml-2 tabular-nums text-white/50" />}
               {!actionError && view.toActSeat !== view.you.seat && <Dots />}
             </p>
           )}
@@ -382,7 +387,7 @@ export default function GameTable({ id }: { id: string }) {
             </button>
             <p className="text-sm text-[#d8cfcf]">
               {view.playAgain.votes}/{view.playAgain.needed} ready
-              {view.playAgain.readyAt > now && ` · next hand in ${secondsLeft(view.playAgain.readyAt, now)}s`}
+              <Countdown target={view.playAgain.readyAt} offset={clockOffset} prefix=" · next hand in " hideAtZero />
             </p>
           </div>
         )}
@@ -435,6 +440,32 @@ function actionText(p: PublicPlayer): string | null {
 function discardText(discarding: number, handSize: number): string {
   if (discarding === 0) return `Keeping all ${handSize} cards`
   return `Discarding ${discarding} ${discarding === 1 ? "card" : "cards"}`
+}
+
+function Countdown({
+  target,
+  offset,
+  className,
+  prefix = "",
+  hideAtZero = false,
+}: {
+  target: number
+  offset: number
+  className?: string
+  prefix?: string
+  hideAtZero?: boolean
+}) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [target, offset])
+
+  const left = secondsLeft(target, now + offset)
+  if (hideAtZero && left <= 0) return null
+  return <span className={className}>{prefix}{left}s</span>
 }
 
 function secondsLeft(at: number, now: number) {

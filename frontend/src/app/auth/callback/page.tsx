@@ -11,12 +11,16 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     const finish = async () => {
       const params = new URLSearchParams(location.search);
+      const hashParams = new URLSearchParams(location.hash.startsWith("#") ? location.hash.slice(1) : location.hash);
       const code = params.get("code");
       const tokenHash = params.get("token_hash");
-      const type = params.get("type");
+      const type = params.get("type") ?? hashParams.get("type");
+      const next = params.get("next");
+      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+      const errorDescription = params.get("error_description") ?? hashParams.get("error_description");
 
-      if (params.get("error_description")) {
-        setError(params.get("error_description") as string);
+      if (errorDescription) {
+        setError(errorDescription);
         return;
       }
 
@@ -38,7 +42,7 @@ export default function AuthCallbackPage() {
       }
 
       const { data } = await supabase.auth.getSession();
-      if (data.session) router.replace("/");
+      if (data.session) router.replace(safeNext ?? (type === "recovery" ? "/auth/reset-password" : "/"));
       else setError("We couldn't confirm your account. Try signing in again.");
     };
     finish();

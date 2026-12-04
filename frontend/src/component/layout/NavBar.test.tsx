@@ -10,7 +10,7 @@ jest.mock("@/app/supabaseClient", () => ({
 
 jest.mock("@/component/layout/ProfileMenu", () => () => null)
 jest.mock("@/service/CurrentTableService", () => ({ getCurrentTableId: jest.fn() }))
-jest.mock("@/service/SocketService", () => ({ watchTable: jest.fn(() => jest.fn()) }))
+jest.mock("@/service/SocketService", () => ({ watchTable: jest.fn(() => jest.fn()), watchBalance: jest.fn(() => jest.fn()) }))
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
 }))
