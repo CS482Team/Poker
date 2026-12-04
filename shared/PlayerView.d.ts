@@ -13,6 +13,9 @@ export interface PublicPlayer {
   cardCount: number
   cards?: Card[] | null
   handName?: string | null
+  isBot?: boolean
+  left?: boolean
+  contributed?: number
 }
 
 export interface PlayerView {
@@ -30,4 +33,5 @@ export interface PlayerView {
   winnings: Record<PlayerId, number> // chips each winner took from the pot; empty until the hand ends
   playAgain?: { votes: number; needed: number; voted: boolean; readyAt: number } | null
   turnEndsAt?: number | null
+  serverTime?: number
 }

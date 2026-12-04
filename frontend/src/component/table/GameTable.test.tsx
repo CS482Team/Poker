@@ -122,7 +122,7 @@ describe("GameTable", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Leave" }))
     await screen.findByText("Maya")
     expect(leaveTable).toHaveBeenCalledWith("t1")
-    expect(mockPush).toHaveBeenCalledWith("/dashboard")
+    expect(mockPush).toHaveBeenCalledWith("/")
   })
 
   it("sends an action from the action bar", async () => {
@@ -376,5 +376,11 @@ describe("GameTable", () => {
     await showView({ ...view, phase: "hand-complete", playAgain: { votes: 0, needed: 1, voted: false, readyAt: 0 } })
     fireEvent.click(screen.getByRole("button", { name: "Play Again?" }))
     expect(playAgain).toHaveBeenCalledWith(view.gameId)
+  })
+
+  it("compensates turn timer for server/client clock skew", async () => {
+    const skewedServerNow = Date.now() - 12_000
+    await showView({ ...view, serverTime: skewedServerNow, turnEndsAt: skewedServerNow + 30_000 })
+    expect(screen.getByText("30s")).toBeInTheDocument()
   })
 })

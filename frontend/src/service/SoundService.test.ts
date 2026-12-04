@@ -21,10 +21,12 @@ class FakeAudio {
   }
 }
 
-async function load(saved?: object): Promise<Service> {
+async function load(saved?: object, sessionMusicMuted?: string): Promise<Service> {
   jest.resetModules()
   localStorage.clear()
+  sessionStorage.clear()
   if (saved) localStorage.setItem("hd-sound", JSON.stringify(saved))
+  if (sessionMusicMuted !== undefined) sessionStorage.setItem("hd-music-muted", sessionMusicMuted)
   return import("@/service/SoundService")
 }
 
@@ -35,27 +37,30 @@ beforeEach(() => {
 })
 
 describe("SoundService", () => {
-  it("starts with sensible defaults", async () => {
+  it("starts with music muted, 10% music default, and 25% effects default", async () => {
     const sound = await load()
-    expect(sound.getSoundSettings()).toEqual({ music: 0.2, effects: 0.8, muted: false })
+    expect(sound.getSoundSettings()).toEqual({ music: 0.1, effects: 0.25, muted: false, musicMuted: true })
   })
 
-  it("remembers settings in this browser", async () => {
+  it("remembers volumes in this browser, but mutes music in new tabs", async () => {
     let sound = await load()
-    sound.setSoundSettings({ music: 0.5 })
+    sound.setSoundSettings({ music: 0.5, musicMuted: false })
     const saved = localStorage.getItem("hd-sound")
 
     jest.resetModules()
+    sessionStorage.clear()
     localStorage.setItem("hd-sound", saved!)
     sound = await import("@/service/SoundService")
     expect(sound.getSoundSettings().music).toBe(0.5)
+    expect(sound.getSoundSettings().musicMuted).toBe(true)
   })
 
   it("ignores saved settings it can't read", async () => {
     jest.resetModules()
+    sessionStorage.clear()
     localStorage.setItem("hd-sound", "not json")
     const sound = await import("@/service/SoundService")
-    expect(sound.getSoundSettings()).toEqual({ music: 0.2, effects: 0.8, muted: false })
+    expect(sound.getSoundSettings()).toEqual({ music: 0.1, effects: 0.25, muted: false, musicMuted: true })
   })
 
   it("keeps volumes between 0 and 1", async () => {
@@ -93,7 +98,7 @@ describe("SoundService", () => {
   })
 
   it("loops the music at the music volume, and follows later changes", async () => {
-    const sound = await load({ music: 0.4, effects: 0.8, muted: false })
+    const sound = await load({ music: 0.4, effects: 0.8, muted: false }, "false")
     sound.startMusic()
     expect(played).toEqual([{ src: "/sound/music.ogg", volume: 0.4, loop: true }])
 

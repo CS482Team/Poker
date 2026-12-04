@@ -1,15 +1,14 @@
 import { Request, Response } from "express"
 import type { NewTable, Table, TableSettings } from "../../../shared/Table"
 import { MAX_PLAYERS, MIN_PLAYERS } from "../../../shared/Rules"
-import { logBalanceChange } from "../dao/BalanceLogDAO"
 import { getActiveEvent } from "../dao/EventDAO"
-import { createTable, deleteTable, getAllTables, getTable, updateTableSettings } from "../dao/TableDAO"
-import { addPlayer, countPlayers, removePlayer } from "../dao/TablePlayersDAO"
-import { getBalance, getProfile, getUsername, setBalance } from "../dao/UserDAO"
-import { sendSystemMessage } from "../services/ChatService"
-import { endGame, leaveGame, startIfReady } from "../services/GameService"
-import { broadcastChange, broadcastChat, sendViews } from "../socket/io"
-import { playBotLater, recountVote, sendGame } from "./GameController"
+import { createTable, getAllTables, getTable, updateTableSettings } from "../dao/TableDAO"
+import { addPlayer } from "../dao/TablePlayersDAO"
+import { getBalance, getProfile } from "../dao/UserDAO"
+import { startIfReady } from "../services/GameService"
+import { announce, changeBalance } from "../services/SeatService"
+import { broadcastChange, sendViews } from "../socket/io"
+import { playBotLater, removeFromTable } from "./GameController"
 import { withCosmetics } from "../services/ShopService"
 import { withBadges } from "../services/BadgeService"
 
@@ -46,21 +45,7 @@ export async function addTable(req: Request<{}, {}, NewTable>, res: Response) {
 
 /* handles leaving, deletes an empty table and tells watchers */
 export async function leaveTable(req: Request<{ id: string }>, res: Response) {
-  const id = req.params.id
-  const userId = res.locals.userId
-  const game = leaveGame(id, userId)
-  const seat = await removePlayer(id, userId)
-  const gameStack = game?.players.find((p) => p.id === userId)?.stack
-  if (seat) await changeBalance(userId, Math.max(0, (gameStack ?? seat.stack) - seat.bonus), "cash_out")
-  if ((await countPlayers(id)) === 0) {
-    endGame(id)
-    await deleteTable(id)
-  } else if (seat) {
-    await announce(id, userId, "left the table")
-  }
-  await broadcastChange(id)
-  if (game) sendGame(game)
-  await recountVote(id)
+  await removeFromTable(req.params.id, res.locals.userId)
   res.status(204).end()
 }
 
@@ -122,22 +107,6 @@ async function dealIfReady(tableId: string) {
   const playerIds = await startIfReady(tableId)
   if (playerIds) sendViews(tableId)
   playBotLater(tableId)
-}
-
-/* posts a system line in the table's chat, like "Maya joined the table"
-   chat is extra, so a failure here is logged and never blocks joining or leaving */
-async function announce(tableId: string, userId: string, event: string) {
-  try {
-    broadcastChat(await sendSystemMessage(tableId, `${await getUsername(userId)} ${event}`))
-  } catch (err) {
-    console.error("chat announcement failed", err)
-  }
-}
-
-/* changes a user's balance and logs it */
-async function changeBalance(userId: string, delta: number, reason: string) {
-  await setBalance(userId, (await getBalance(userId)) + delta)
-  await logBalanceChange(userId, delta, reason)
 }
 
 /* finds the lowest empty seat */

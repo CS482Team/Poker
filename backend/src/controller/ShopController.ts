@@ -2,6 +2,7 @@
 import type { Request, Response } from "express"
 import { LOADOUT_SLOTS, type LoadoutSlot } from "../../../shared/Cosmetics"
 import { buyItem, equip, listInventory, listItems, loadoutOf, ShopError, unequip, type ShopErrorCode } from "../services/ShopService"
+import { emitBalance } from "../socket/io"
 
 /* refusals answer { error, code }: a sentence for the player and a code for the frontend */
 const REFUSALS: Record<ShopErrorCode, { status: number; message: string }> = {
@@ -17,6 +18,7 @@ const REFUSALS: Record<ShopErrorCode, { status: number; message: string }> = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function getItems(_req: Request, res: Response) {
+  res.set("Cache-Control", "private, max-age=30")
   res.json(await listItems(res.locals.userId))
 }
 
@@ -28,7 +30,9 @@ export async function purchase(req: Request<{ id: string }>, res: Response) {
   }
 
   try {
-    res.json(await buyItem(res.locals.userId, req.params.id))
+    const receipt = await buyItem(res.locals.userId, req.params.id)
+    emitBalance(res.locals.userId, receipt.balance)
+    res.json(receipt)
   } catch (error) {
     refuse(res, error)
   }

@@ -12,7 +12,7 @@ export async function createReport(userId: string, body: string, table: { id: st
 }
 
 export async function getReports(): Promise<Report[]> {
-  const { data, error } = await getSupabase().from("support_ticket").select(COLUMNS).order("id", { ascending: false })
+  const { data, error } = await getSupabase().from("support_ticket").select(COLUMNS).order("id", { ascending: false }).limit(200)
 
   if (error) throw error
 
@@ -25,18 +25,6 @@ export async function getReport(id: number): Promise<Report | null> {
   if (error) throw error
 
   return data ? toReport(data) : null
-}
-
-export async function hasOpenReset(userId: string): Promise<boolean> {
-  const { count, error } = await getSupabase().from("support_ticket").select("id", { count: "exact", head: true })
-    .eq("user_id", userId).eq("kind", "password_reset").eq("status", "open")
-  if (error) throw error
-  return (count ?? 0) > 0
-}
-
-export async function resolveResets(userId: string): Promise<void> {
-  const { error } = await getSupabase().from("support_ticket").update({ status: "resolved" }).eq("user_id", userId).eq("kind", "password_reset").eq("status", "open")
-  if (error) throw error
 }
 
 export async function resolveReport(id: number): Promise<void> {

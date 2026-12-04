@@ -17,6 +17,7 @@ export const LIVE_TTL_MS = 60_000
    Awarding is safe to repeat, so a restart only costs one extra check. */
 const awardedThrough = new Map<string, number>()
 let liveCache: { at: number; places: Map<string, BadgePlace> } | null = null
+let liveInFlight: Promise<Map<string, BadgePlace>> | null = null
 
 /* Gives badges to everyone placed 1st–3rd in the week, month and season that most recently ended.
    There's no scheduler: this runs when profiles, the leaderboard and tables load, and periods are fixed by the calendar,
@@ -35,13 +36,20 @@ export async function awardClosedPeriods(now: Date = new Date()): Promise<void> 
   )
 }
 
-/* who's in the all-time top 3 right now, and where; reused for LIVE_TTL_MS */
 export async function liveAllTimePlaces(now: Date = new Date()): Promise<Map<string, BadgePlace>> {
   if (liveCache && now.getTime() - liveCache.at < LIVE_TTL_MS) return liveCache.places
-  const ranked = rankPlayers(await getLeaderboardStats(null, now), LEADERBOARD_MIN_HANDS.all)
-  const places = new Map(ranked.filter((p) => p.rank <= BADGE_PLACES).map((p) => [p.userId, p.rank as BadgePlace]))
-  liveCache = { at: now.getTime(), places }
-  return places
+  if (liveInFlight) return liveInFlight
+  liveInFlight = getLeaderboardStats(null, now)
+    .then((stats) => {
+      const ranked = rankPlayers(stats, LEADERBOARD_MIN_HANDS.all)
+      const places = new Map(ranked.filter((p) => p.rank <= BADGE_PLACES).map((p) => [p.userId, p.rank as BadgePlace]))
+      liveCache = { at: now.getTime(), places }
+      return places
+    })
+    .finally(() => {
+      liveInFlight = null
+    })
+  return liveInFlight
 }
 
 /* every badge for each of these players, best first; awards any that are due first.

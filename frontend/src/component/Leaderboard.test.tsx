@@ -65,17 +65,17 @@ describe("Leaderboard", () => {
     expect(within(rows()[0]!).getByText("M")).toBeInTheDocument()
   })
 
-  it("shows the period's dates and when it was last updated", async () => {
+  it("shows the period's dates", async () => {
     jest.mocked(fetchLeaderboard).mockResolvedValue(board())
     render(<Leaderboard />)
-    expect(await screen.findByText("Nov 23 – Nov 29, 2026 (UTC)")).toBeInTheDocument()
-    expect(screen.getByText(/Last updated/)).toBeInTheDocument()
+    expect(await screen.findByText("Nov 23 – Nov 29")).toBeInTheDocument()
   })
 
-  it("covers every hand for all-time", async () => {
+  it("shows no date range for all-time", async () => {
     jest.mocked(fetchLeaderboard).mockResolvedValue(board({ timeframe: "all", label: "All-time", periodStart: null, periodEnd: "2026-11-25T15:30:00.000Z" }))
     render(<Leaderboard />)
-    expect(await screen.findByText("Every hand through Nov 25, 2026 (UTC)")).toBeInTheDocument()
+    expect(await screen.findByText("All-time")).toBeInTheDocument()
+    expect(screen.queryByText(/Every hand/)).not.toBeInTheDocument()
   })
 
   it("loads weekly first, and switches timeframe", async () => {
@@ -105,37 +105,28 @@ describe("Leaderboard", () => {
     expect(screen.queryByText("This week")).not.toBeInTheDocument()
   })
 
-  it("refreshes the standings", async () => {
-    jest.mocked(fetchLeaderboard).mockResolvedValue(board())
-    render(<Leaderboard />)
-    await screen.findByText("Maya")
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
-    await screen.findByText("Maya")
-    expect(fetchLeaderboard).toHaveBeenCalledTimes(2)
-  })
-
   it("explains scoring, qualifying and tiebreakers", async () => {
     jest.mocked(fetchLeaderboard).mockResolvedValue(board())
     render(<Leaderboard />)
     await screen.findByText("Maya")
-    expect(screen.getByText("How ranking works")).toBeInTheDocument()
-    expect(screen.getByText(/play at least 5 hands in the period/)).toBeInTheDocument()
-    expect(screen.getByText(/more hands won ranks higher, then fewer hands played/)).toBeInTheDocument()
-    expect(screen.getByText(/places gained or lost since last week/)).toBeInTheDocument()
-    expect(screen.getByText(/the ranking uses net winnings for the period/)).toBeInTheDocument()
+    expect(screen.queryByText(/ranked on what you won/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "How ranking works" }))
+    expect(screen.getByText(/ranked on what you won this week/)).toBeInTheDocument()
+    expect(screen.getByText(/Play 5 hands to get on the board/)).toBeInTheDocument()
+    expect(screen.getByText(/how far\s+someone has moved since last week/)).toBeInTheDocument()
   })
 
   it("says when no one has qualified yet", async () => {
     jest.mocked(fetchLeaderboard).mockResolvedValue(board({ top: [], totalRanked: 0 }))
     render(<Leaderboard />)
-    expect(await screen.findByText("No one has qualified this week yet. Play 5 hands to get on the board.")).toBeInTheDocument()
+    expect(await screen.findByText("No one has qualified this week yet — play 5 hands to get on the board.")).toBeInTheDocument()
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
   })
 
   it("tells visitors without a standing how players get ranked", async () => {
     jest.mocked(fetchLeaderboard).mockResolvedValue(board())
     render(<Leaderboard />)
-    expect(await screen.findByText("Signed-up players are ranked once they've played 5 hands this week.")).toBeInTheDocument()
+    expect(await screen.findByText("Play 5 hands this week to be ranked.")).toBeInTheDocument()
   })
 
   describe("the signed-in player", () => {

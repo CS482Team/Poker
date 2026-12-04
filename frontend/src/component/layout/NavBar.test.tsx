@@ -10,7 +10,7 @@ jest.mock("@/app/supabaseClient", () => ({
 
 jest.mock("@/component/layout/ProfileMenu", () => () => null)
 jest.mock("@/service/CurrentTableService", () => ({ getCurrentTableId: jest.fn() }))
-jest.mock("@/service/SocketService", () => ({ watchTable: jest.fn(() => jest.fn()) }))
+jest.mock("@/service/SocketService", () => ({ watchTable: jest.fn(() => jest.fn()), watchBalance: jest.fn(() => jest.fn()) }))
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
 }))
@@ -19,25 +19,25 @@ describe("Nav", () => {
   beforeEach(() => jest.mocked(getCurrentTableId).mockReturnValue(null))
 
   it("has the sound settings button", () => {
-    jest.mocked(usePathname).mockReturnValue("/dashboard")
+    jest.mocked(usePathname).mockReturnValue("/")
     render(<Nav />)
     expect(screen.getByRole("button", { name: /^Sound settings/ })).toBeInTheDocument()
   })
 
   it("links to the shop", () => {
-    jest.mocked(usePathname).mockReturnValue("/dashboard")
+    jest.mocked(usePathname).mockReturnValue("/")
     render(<Nav />)
     expect(screen.getByRole("link", { name: "Shop" })).toHaveAttribute("href", "/shop")
   })
 
   it("hides the table tab when not at a table", () => {
-    jest.mocked(usePathname).mockReturnValue("/dashboard")
+    jest.mocked(usePathname).mockReturnValue("/")
     render(<Nav />)
     expect(screen.queryByText("Table")).not.toBeInTheDocument()
   })
 
   it("links back to your table from the lobby", () => {
-    jest.mocked(usePathname).mockReturnValue("/dashboard")
+    jest.mocked(usePathname).mockReturnValue("/")
     jest.mocked(getCurrentTableId).mockReturnValue("abc")
     render(<Nav />)
     expect(screen.getByRole("link", { name: "Table" })).toHaveAttribute("href", "/table/abc")
@@ -46,11 +46,11 @@ describe("Nav", () => {
   it("shows the Hearts & Diamonds logo, linking to the lobby", () => {
     jest.mocked(usePathname).mockReturnValue("/table/abc")
     render(<Nav />)
-    expect(screen.getByRole("link", { name: "Hearts & Diamonds, back to the lobby" })).toHaveAttribute("href", "/dashboard")
+    expect(screen.getByRole("link", { name: "Hearts & Diamonds, back to the lobby" })).toHaveAttribute("href", "/")
   })
 
   it("no longer has the dev user switch, now that people sign in", () => {
-    jest.mocked(usePathname).mockReturnValue("/dashboard")
+    jest.mocked(usePathname).mockReturnValue("/")
     render(<Nav />)
     expect(screen.queryByLabelText("Dev user")).not.toBeInTheDocument()
   })
@@ -63,7 +63,7 @@ describe("Nav", () => {
   })
 
   it("flashes a dot on the table tab when it's your turn", () => {
-    jest.mocked(usePathname).mockReturnValue("/dashboard")
+    jest.mocked(usePathname).mockReturnValue("/")
     jest.mocked(getCurrentTableId).mockReturnValue("abc")
     render(<Nav />)
     act(() => jest.mocked(watchTable).mock.lastCall![2]({ toActSeat: 1, you: { seat: 1 } } as never))

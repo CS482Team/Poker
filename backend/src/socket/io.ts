@@ -13,9 +13,11 @@ import { withBadges } from "../services/BadgeService"
 const LOBBY = "lobby"
 let io: Server | undefined
 
-/* starts the socket server */
 export function initSocket(server: HttpServer) {
-  io = new Server(server, { cors: { origin: process.env.FRONTEND_URL } })
+  io = new Server(server, {
+    cors: { origin: process.env.FRONTEND_URL },
+    perMessageDeflate: { threshold: 1024 },
+  })
 
   io.use(async (socket, next) => {
     const token = socket.handshake.auth?.token
@@ -24,6 +26,7 @@ export function initSocket(server: HttpServer) {
   })
 
   io.on("connection", (socket) => {
+    if (typeof socket.data.userId === "string") void socket.join(userRoom(socket.data.userId))
     socket.on("watch", async (tableId: string, ack?: () => void) => {
       await socket.join(tableId)
       ack?.()
@@ -53,6 +56,13 @@ export async function broadcastChange(tableId: string) {
   io.to(LOBBY).emit("tables", await getAllTables())
 }
 
+export async function connectedUserIds(tableId: string): Promise<Set<string> | null> {
+  if (!io) return null
+  const sockets = await io.in(tableId).fetchSockets()
+  const ids = sockets.map((socket) => socket.data.userId).filter((id): id is string => typeof id === "string")
+  return new Set(ids)
+}
+
 /* sends the latest game state to watchers */
 export async function sendViews(tableId: string) {
   if (!io) return
@@ -70,6 +80,14 @@ export function broadcastChat(message: ChatMessage) {
 /* sends a played emote to everyone watching that table */
 export function broadcastEmote(played: EmotePlayed) {
   io?.to(emoteRoom(played.tableId)).emit("emote:played", played)
+}
+
+export function emitBalance(userId: string, balance: number) {
+  io?.to(userRoom(userId)).emit("balance", balance)
+}
+
+function userRoom(userId: string) {
+  return `user:${userId}`
 }
 
 /* HELPERS */

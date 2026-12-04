@@ -23,8 +23,8 @@ export default function PlayingCard({ card, size, index = 0, back }: PlayingCard
   const deal = { animationDelay: `${index * 60}ms` }
 
   if (!card && back) {
-    const style = { ...deal, width, height, background: cardBackBackground(back), "--accent": back.style.accent ?? "#d4a24c" } as CSSProperties
-    return <div role="img" aria-label="Face-down card" data-pattern={back.assetUrl ? "art" : (back.style.pattern ?? "solid")} className={`card-back-face animate-deal-in rounded-md shadow-lg ${back.style.animation === "shimmer" ? "animate-shimmer" : ""}`} style={style} />
+    const style = { ...deal, background: cardBackBackground(back), "--accent": back.style.accent ?? "#d4a24c" } as CSSProperties
+    return <div role="img" aria-label="Face-down card" data-pattern={back.assetUrl ? "art" : (back.style.pattern ?? "solid")} className={`card-face card-${size} card-back-face animate-deal-in rounded-md shadow-lg ${back.style.animation === "shimmer" ? "animate-shimmer" : ""}`} style={style} />
   }
 
   return (
@@ -34,7 +34,7 @@ export default function PlayingCard({ card, size, index = 0, back }: PlayingCard
       width={width}
       height={height}
       unoptimized
-      className={card ? "animate-deal-in rounded-md shadow-lg" : "animate-deal-in drop-shadow-md"}
+      className={`card-face card-${size} ${card ? "animate-deal-in rounded-md shadow-lg" : "animate-deal-in drop-shadow-md"}`}
       style={deal}
     />
   )

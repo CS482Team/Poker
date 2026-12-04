@@ -27,11 +27,11 @@ export default function SignupPage() {
             password, 
             options: {
                 data: { username },
-                emailRedirectTo: '${location.origin}/auth/callback',
+                emailRedirectTo: `${location.origin}/auth/callback`,
             },
         });
         if (error) setError(error.message);
-        else if (data.session) router.push("/dashboard");
+        else if (data.session) router.push("/");
         else setMessage("Check your email to confirm your account.");
     };
 
@@ -44,7 +44,7 @@ export default function SignupPage() {
             <div className="flex items-center justify-between">
                 <h2 className="font-display text-3xl">Sign up</h2>
                 <button
-                    onClick={() => router.push("/")}
+                    onClick={() => router.push("/login")}
                     className="auth-link"
                 >
                     &larr; Back to sign in
@@ -105,7 +105,7 @@ export default function SignupPage() {
                         Already have an account? {"  "}
                         <button
                             type="button"
-                            onClick={() => router.push("/")}
+                            onClick={() => router.push("/login")}
                             className="auth-link justify-self-end"
                         >
                         Sign in

@@ -16,6 +16,7 @@ jest.mock("@/service/TableService", () => ({
 
 jest.mock("@/service/UserService", () => ({
   getCurrentUserId: () => "u1",
+  getCurrentUsername: () => "",
   fetchUsername: jest.fn(),
 }))
 

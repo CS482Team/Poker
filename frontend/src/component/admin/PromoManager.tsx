@@ -55,14 +55,14 @@ export default function PromoManager() {
           </button>
         </div>
       ) : (
-        <form onSubmit={start} className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_160px_160px_auto]">
-          <label className="grid gap-1.5 text-sm text-[#b5a9a9]">
+        <form onSubmit={start} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_160px_auto]">
+          <label className="col-span-2 grid gap-1.5 text-sm text-[#b5a9a9] sm:col-span-1">
             Name
             <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[#f5f2ef]" />
           </label>
           <Stepper label="Multiplier" value={multiplier} min={1.1} max={3} step={0.1} onChange={(value) => setMultiplier(Math.round(value * 10) / 10)} />
           <Stepper label="Days" value={days} min={1} max={30} onChange={setDays} />
-          <button type="submit" className="primary-action">
+          <button type="submit" className="primary-action col-span-2 sm:col-span-1">
             Start
           </button>
         </form>

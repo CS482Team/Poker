@@ -8,6 +8,7 @@ jest.mock("@/app/supabaseClient", () => ({
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/shop" }))
 jest.mock("@/service/UserService", () => ({ getCurrentUserId: () => "u1" }))
+jest.mock("@/service/SocketService", () => ({ watchBalance: jest.fn(() => jest.fn()) }))
 jest.mock("@/service/BalanceService", () => {
   const actual = jest.requireActual("@/service/BalanceService")
   return { ...actual, fetchBalance: jest.fn() }

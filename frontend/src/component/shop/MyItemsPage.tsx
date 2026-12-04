@@ -74,12 +74,12 @@ export default function MyItemsPage() {
       {userId === "" ? (
         <section className="panel p-8 text-center text-lg">
           <p>Sign in to see and equip your cosmetics.</p>
-          <Link href="/" className="primary-action buy-action mt-5">
+          <Link href="/login" className="primary-action buy-action mt-5">
             Sign in
           </Link>
         </section>
       ) : items === null ? (
-        !error && <p className="py-10 text-center text-lg text-[#9e9393]">Loading your items…</p>
+        !error && <p className="py-10 text-center text-lg text-[#e8dede]">Loading your items…</p>
       ) : (
         <MyItems username={username} items={items} loadout={loadout} onEquip={handleEquip} onUnequip={handleUnequip} />
       )}

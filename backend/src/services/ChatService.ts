@@ -13,8 +13,9 @@ export async function sendMessage(tableId: string, userId: string, body: string)
   if (text.length === 0 || text.length > MAX_CHAT_LENGTH) {
     throw new ChatError(`Messages must be 1 to ${MAX_CHAT_LENGTH} characters`)
   }
-  if ((await getTable(tableId))?.chatEnabled === false) throw new ChatError("Chat is turned off at this table")
-  if (!(await isSeated(tableId, userId))) throw new ChatError("Only seated players can chat")
+  const [table, seated] = await Promise.all([getTable(tableId), isSeated(tableId, userId)])
+  if (table?.chatEnabled === false) throw new ChatError("Chat is turned off at this table")
+  if (!seated) throw new ChatError("Only seated players can chat")
   return insertMessage(tableId, userId, text)
 }
 

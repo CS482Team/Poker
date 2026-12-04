@@ -2,6 +2,7 @@ import { Request, Response } from "express"
 import { createEvent, endEvent, getActiveEvent } from "../dao/EventDAO"
 
 export async function showActiveEvent(_req: Request, res: Response) {
+  res.set("Cache-Control", "public, max-age=30")
   res.json(await getActiveEvent())
 }
 

@@ -1,6 +1,8 @@
 "use client"
 
 import Avatar from "@/component/Avatar"
+import Icon, { INFO } from "@/component/common/Icon"
+import Modal from "@/component/common/Modal"
 import { fetchLeaderboard } from "@/service/LeaderboardService"
 import type { Leaderboard as Board, LeaderboardEntry, MyStanding, Timeframe } from "@shared/Leaderboard"
 import { LEADERBOARD_SIZE } from "@shared/Rules"
@@ -21,6 +23,7 @@ type Result = { key: string; board: Board } | { key: string; error: string }
 export default function Leaderboard() {
   const [timeframe, setTimeframe] = useState<Timeframe>("week")
   const [reloads, setReloads] = useState(0)
+  const [explaining, setExplaining] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
   const key = `${timeframe}:${reloads}`
 
@@ -42,14 +45,14 @@ export default function Leaderboard() {
     <div className="page-shell">
       <div className="page-header">
         <h1 className="page-title">Leaderboard</h1>
-        <div role="group" aria-label="Timeframe" className="flex flex-wrap gap-1 rounded-lg border border-panel-edge bg-panel-sunken p-1">
+        <div role="group" aria-label="Timeframe" className="ml-auto flex w-full gap-1 rounded-lg border border-panel-edge bg-panel-sunken p-1 md:w-auto">
           {TIMEFRAMES.map((t) => (
             <button
               key={t.value}
               type="button"
               aria-pressed={timeframe === t.value}
               onClick={() => setTimeframe(t.value)}
-              className={`rounded-md px-3 py-1.5 text-sm font-semibold ${FOCUS} ${timeframe === t.value ? "bg-panel-mine text-ink" : `${MUTED} hover:text-ink`}`}
+              className={`flex-1 rounded-md px-3 py-1.5 text-sm font-semibold md:flex-none ${FOCUS} ${timeframe === t.value ? "bg-panel-mine text-ink" : `${MUTED} hover:text-ink`}`}
             >
               {t.label}
             </button>
@@ -57,11 +60,15 @@ export default function Leaderboard() {
         </div>
       </div>
 
-      <section className="panel p-5" aria-busy={!shown}>
-        {board && <PeriodLine board={board} onRefresh={() => setReloads((n) => n + 1)} />}
-        <Rules minHands={board?.minHands} comparedTo={board?.comparedTo} />
+      <section className="panel p-4" aria-busy={!shown}>
+        {board && <PeriodLine board={board} onExplain={() => setExplaining(true)} />}
+        {explaining && (
+          <Modal title="How ranking works" onClose={() => setExplaining(false)}>
+            <Rules minHands={board?.minHands} comparedTo={board?.comparedTo} during={during} />
+          </Modal>
+        )}
         {shown && "error" in shown && (
-          <div className="my-4 flex items-center justify-between gap-3 rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300" role="alert">
+          <div className="my-4 flex items-center justify-between gap-3 rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300" role="alert">
             {shown.error}
             <button type="button" onClick={() => setReloads((n) => n + 1)} className={`underline ${FOCUS}`}>
               Try again
@@ -71,52 +78,44 @@ export default function Leaderboard() {
         {!shown && <Skeleton />}
         {board?.me && <Standing me={board.me} totalRanked={board.totalRanked} during={during} />}
         {board && board.totalRanked === 0 && (
-          <p className="py-8 text-center text-sm text-ink-muted">
-            No one has qualified {during} yet. Play {board.minHands} hands to get on the board.
+          <p className="py-6 text-center text-xs text-ink-muted">
+            No one has qualified {during} yet — play {board.minHands} hands to get on the board.
           </p>
         )}
         {board && board.totalRanked > 0 && <Standings board={board} />}
-        {board && !board.me && (
-          <p className={`mt-3 text-sm ${MUTED}`}>Signed-up players are ranked once they&apos;ve played {board.minHands} hands {during}.</p>
+        {board && !board.me && board.totalRanked > 0 && (
+          <p className={`mt-3 text-xs ${MUTED}`}>Play {board.minHands} hands {during} to be ranked.</p>
         )}
       </section>
     </div>
   )
 }
 
-/* which dates these standings cover, when they were worked out, and a refresh button */
-function PeriodLine({ board, onRefresh }: { board: Board; onRefresh: () => void }) {
+/* which dates these standings cover */
+function PeriodLine({ board, onExplain }: { board: Board; onExplain: () => void }) {
   const lastDay = new Date(new Date(board.periodEnd).getTime() - 1) // the end is exclusive
-  const range = board.periodStart ? `${day(board.periodStart, false)} – ${day(lastDay, true)}` : `Every hand through ${day(lastDay, true)}`
+  const range = board.periodStart ? `${day(board.periodStart)} – ${day(lastDay)}` : null
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 className="text-lg font-bold">
-        {board.label} <span className={`text-sm font-normal ${MUTED}`}>{range} (UTC)</span>
+    <div className="mb-3 flex items-center gap-2">
+      <h2 className="text-base font-bold">
+        {board.label}
+        {range && <span className={`ml-2 text-xs font-normal ${MUTED}`}>{range}</span>}
       </h2>
-      <p className={`flex items-center gap-2 text-xs ${MUTED}`}>
-        Last updated {new Date(board.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-        <button type="button" onClick={onRefresh} className={`rounded px-1 underline hover:text-ink ${FOCUS}`}>
-          Refresh
-        </button>
-      </p>
+      <button type="button" onClick={onExplain} aria-label="How ranking works" title="How ranking works" className={`ml-auto rounded text-ink-muted hover:text-ink ${FOCUS}`}>
+        <Icon d={INFO} size={19} />
+      </button>
     </div>
   )
 }
 
 /* the scoring formula, qualifying rule and tiebreakers, folded away until asked for */
-function Rules({ minHands, comparedTo }: { minHands?: number; comparedTo?: string }) {
+function Rules({ minHands, comparedTo, during }: { minHands?: number; comparedTo?: string; during: string }) {
   return (
-    <details className="mb-4 rounded-md border border-panel-edge bg-panel-sunken px-3 py-2 text-sm">
-      <summary className={`cursor-pointer font-semibold ${FOCUS}`}>How ranking works</summary>
-      <ul className={`mt-2 list-disc space-y-1 pl-5 ${MUTED}`}>
-        <li><strong className="text-ink">Balance</strong> is each player&apos;s chips right now. It&apos;s shown for reference; the ranking uses net winnings for the period.</li>
-        <li><strong className="text-ink">Score:</strong> net winnings, the chips you won minus the chips you put in (antes, bets and calls) across hands finished in the period.</li>
-        <li><strong className="text-ink">Qualifying:</strong> play at least {minHands ?? "a minimum number of"} hands in the period. Guests aren&apos;t ranked.</li>
-        <li><strong className="text-ink">Ties:</strong> more hands won ranks higher, then fewer hands played. Players still level share a rank.</li>
-        <li><strong className="text-ink">Movement:</strong> places gained or lost since {comparedTo ?? "the previous period"}. <em>New</em> means you weren&apos;t ranked then.</li>
-        <li><strong className="text-ink">Periods</strong> reset in UTC: weeks on Monday, months on the 1st, seasons every quarter (January, April, July, October).</li>
-      </ul>
-    </details>
+    <p className="text-sm leading-relaxed text-[#d8cfcf]">
+        You&apos;re ranked on what you won {during}, after everything you put in. Play {minHands ?? "a few"} hands to get on the board.
+        Guests aren&apos;t ranked. If two players tie, whoever won more hands comes first. The arrow next to a rank shows how far
+      someone has moved since {comparedTo ?? "the last period"}.
+    </p>
   )
 }
 
@@ -127,7 +126,7 @@ function Standing({ me, totalRanked, during }: { me: MyStanding; totalRanked: nu
     me.topTier && `${me.topTier.chipsNeeded.toLocaleString()} to reach the top ${LEADERBOARD_SIZE}`,
   ].filter(Boolean)
   return (
-    <div aria-label="Your standing" role="status" className="mb-4 rounded-md border border-panel-edge bg-panel-raised px-3 py-2 text-sm">
+    <div aria-label="Your standing" role="status" className="mb-4 rounded-md border border-panel-edge bg-panel-raised px-3 py-2 text-xs">
       {me.entry ? (
         <>
           <strong>You&apos;re #{me.entry.rank}</strong> of {totalRanked}
@@ -149,7 +148,7 @@ function Standings({ board }: { board: Board }) {
   const pinned = mine && !board.top.some((e) => e.userId === mine.userId) ? mine : null
   return (
     <div className="-mx-2 overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+      <table className="w-full border-collapse text-xs">
         <caption className="sr-only">{board.label} leaderboard, ranked by net winnings</caption>
         <thead>
           <tr className={`text-left text-xs uppercase tracking-wide ${MUTED}`}>
@@ -258,7 +257,7 @@ function netColor(n: number) {
   return ""
 }
 
-/* a UTC calendar day, e.g. "Nov 23" or "Nov 29, 2026" */
-function day(date: string | Date, withYear: boolean) {
-  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: withYear ? "numeric" : undefined, timeZone: "UTC" })
+/* a UTC calendar day, e.g. "Nov 23" */
+function day(date: string | Date) {
+  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
 }

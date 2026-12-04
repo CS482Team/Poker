@@ -9,7 +9,7 @@ export interface Report {
   tableId: string | null
   tableName: string | null
   userId: string | null
-  kind: "report" | "password_reset"
+  kind: "report"
   status: "open" | "resolved"
 }
 
