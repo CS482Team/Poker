@@ -10,11 +10,20 @@ export class RateLimiter {
   ) {}
 
   allow(key: string): boolean {
-    const cutoff = this.now() - this.windowMs
+    const now = this.now()
+    const cutoff = now - this.windowMs
+    if (this.hits.size > 500) {
+      for (const [k, times] of this.hits) {
+        const active = times.filter((t) => t > cutoff)
+        if (active.length === 0) this.hits.delete(k)
+        else this.hits.set(k, active)
+      }
+    }
     const recent = (this.hits.get(key) ?? []).filter((time) => time > cutoff)
     const allowed = recent.length < this.limit
-    if (allowed) recent.push(this.now())
-    this.hits.set(key, recent)
+    if (allowed) recent.push(now)
+    if (recent.length > 0) this.hits.set(key, recent)
+    else this.hits.delete(key)
     return allowed
   }
 

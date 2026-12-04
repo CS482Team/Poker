@@ -26,7 +26,7 @@ export default function Nav() {
   }, [tableId])
 
   // The sign-in and sign-up pages have their own full-screen layout
-  if (pathname === "/" || pathname === "/signup") return null
+  if (pathname === "/login" || pathname === "/signup") return null
 
   return (
     <nav className="site-header py-3">
@@ -35,7 +35,7 @@ export default function Nav() {
         {/* the brand, small and colourless, pressed into the bar */}
         <div className="flex items-center gap-2 justify-self-start">
           <Link
-            href="/dashboard"
+            href="/"
             aria-label="Hearts & Diamonds, back to the lobby"
             className="nav-mark flex items-center gap-1.5 rounded-md text-3xl leading-none focus-visible:outline-2 focus-visible:outline-white/40"
           >
@@ -45,7 +45,7 @@ export default function Nav() {
           <VolumeControl />
         </div>
         <div className="flex gap-2">
-          <Link href="/dashboard" className={pathname === "/dashboard" ? "nav-tab active" : "nav-tab"}>
+          <Link href="/" className={pathname === "/" ? "nav-tab active" : "nav-tab"}>
             Lobby
           </Link>
           <Link href="/leaderboard" className={pathname === "/leaderboard" ? "nav-tab active" : "nav-tab"}>

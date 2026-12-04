@@ -2,8 +2,7 @@
 
 import BanModal from "@/component/admin/BanModal"
 import HandModal from "@/component/admin/HandModal"
-import Icon, { GAVEL, KEY, RESTORE } from "@/component/common/Icon"
-import ResetPasswordModal from "@/component/admin/ResetPasswordModal"
+import Icon, { GAVEL, RESTORE } from "@/component/common/Icon"
 import ModifyChipsModal from "@/component/admin/ModifyChipsModal"
 import { fetchPlayerHands, fetchPlayers, removePlayer, unbanPlayer } from "@/service/AdminService"
 import type { HandRecord, PlayerSummary } from "@shared/PlayerHistory"
@@ -19,7 +18,6 @@ export default function PlayerHistory() {
   const [error, setError] = useState<string | null>(null)
   const [openHand, setOpenHand] = useState<HandRecord | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [resetting, setResetting] = useState(false)
   const [editingChips, setEditingChips] = useState(false)
 
   useEffect(() => {
@@ -91,7 +89,6 @@ export default function PlayerHistory() {
   return (
     <section className="panel overflow-hidden">
       {openHand && <HandModal matchId={openHand.matchId} tableName={openHand.tableName} onClose={() => setOpenHand(null)} />}
-      {resetting && selected && <ResetPasswordModal player={selected} onClose={() => setResetting(false)} />}
       {removing && selected && <BanModal player={selected} onCancel={() => setRemoving(false)} onBan={() => remove(selected.id)} />}
       {editingChips && selected && <ModifyChipsModal player={selected} onCancel={() => setEditingChips(false)} onSaved={saveChips} />}
       <div className="panel-head flush">
@@ -126,12 +123,9 @@ export default function PlayerHistory() {
                     </button>
                   ) : (
                     <button type="button" aria-label="Ban player" title="Ban player" onClick={() => setRemoving(true)} className={`${ICON} hover:text-red-300`}>
-                      <Icon d="" solid={GAVEL} size={18} />
+                      <Icon d={GAVEL} size={18} />
                     </button>
                   )}
-                  <button type="button" aria-label="Reset password" title="Reset password" onClick={() => setResetting(true)} className={ICON}>
-                    <Icon d={KEY} size={18} />
-                  </button>
                 </div>
               </div>
               <div className="flex divide-x divide-white/10">

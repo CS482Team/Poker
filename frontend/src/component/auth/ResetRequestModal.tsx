@@ -1,11 +1,9 @@
 "use client"
 
-/* Forgot password: asks an admin to reset it (story S24). The answer never says whether the email has an account. */
-import { requestPasswordReset } from "@/service/ReportService"
+import { supabase } from "@/app/supabaseClient"
 import { useState, type FormEvent } from "react"
 
 interface Props {
-  /** whatever was typed in the sign-in form's email field */
   email: string
   onClose: () => void
 }
@@ -21,10 +19,13 @@ export default function ResetRequestModal({ email: typed, onClose }: Props) {
     setSending(true)
     setError(null)
     try {
-      await requestPasswordReset(email.trim())
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${location.origin}/auth/callback?next=/auth/reset-password`,
+      })
+      if (error) throw new Error(error.message)
       setSent(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't send your request")
+      setError(err instanceof Error ? err.message : "Couldn't send reset email")
     } finally {
       setSending(false)
     }
@@ -43,11 +44,11 @@ export default function ResetRequestModal({ email: typed, onClose }: Props) {
         <div className="grid gap-4 p-5">
           {sent ? (
             <p role="status" className="text-[15px] leading-relaxed">
-              If that email has an account, an admin will reset its password and get in touch.
+              If that email has an account, we&apos;ve sent a password reset link. Check your inbox.
             </p>
           ) : (
             <>
-              <p className="text-sm text-[#b5a9a9]">An admin will set a new password for you.</p>
+              <p className="text-sm text-[#b5a9a9]">We&apos;ll send a password reset link to your email.</p>
               <label className="grid gap-1.5 text-sm text-[#b5a9a9]">
                 Your email
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[#f5f2ef]" />
@@ -65,7 +66,7 @@ export default function ResetRequestModal({ email: typed, onClose }: Props) {
             </button>
             {!sent && (
               <button type="submit" className="primary-action" disabled={sending}>
-                {sending ? "Sending…" : "Request reset"}
+                {sending ? "Sending…" : "Send reset link"}
               </button>
             )}
           </div>

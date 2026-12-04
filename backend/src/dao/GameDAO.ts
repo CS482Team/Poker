@@ -10,21 +10,25 @@ export interface GameDAO {
   delete(gameId: string): void
 }
 
-// A fresh, empty store (tests make their own so they never share games)
 export function createGameDAO(): GameDAO {
   const games = new Map<string, GameState>()
+  const byTable = new Map<string, string>()
 
   return {
     save(game) {
       games.set(game.id, game)
+      byTable.set(game.tableId, game.id)
     },
     get(gameId) {
       return games.get(gameId) ?? null
     },
     findByTable(tableId) {
-      return [...games.values()].find(g => g.tableId === tableId) ?? null
+      const gameId = byTable.get(tableId)
+      return gameId ? games.get(gameId) ?? null : null
     },
     delete(gameId) {
+      const game = games.get(gameId)
+      if (game && byTable.get(game.tableId) === gameId) byTable.delete(game.tableId)
       games.delete(gameId)
     },
   }

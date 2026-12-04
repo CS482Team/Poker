@@ -33,7 +33,7 @@ export default function NewAdForm({ onCancel, onCreated }: { onCancel: () => voi
             ×
           </button>
         </div>
-        <div className="grid gap-4 p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3 p-4">
           <label className={labelClass}>
             Title
             <input required value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
@@ -42,14 +42,14 @@ export default function NewAdForm({ onCancel, onCreated }: { onCancel: () => voi
             Reward (chips)
             <input type="number" min={0} required value={rewardAmount} onChange={(e) => setRewardAmount(Number(e.target.value))} className={numberClass} />
           </label>
-          <div className={labelClass}>
+          <div className={`${labelClass} col-span-2`}>
             Image
             <ImagePicker imageUrl={imageUrl} onChange={setImageUrl} className="aspect-video w-full">
               Choose image
             </ImagePicker>
           </div>
-          {error && <p className="text-sm text-red-400">{error}</p>}
-          <div className="mt-3 flex justify-end">
+          {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
+          <div className="col-span-2 mt-1 flex justify-end">
             <button type="submit" className="primary-action">
               Create
             </button>

@@ -1,130 +1,13 @@
-"use client";
+import AdBanner from "@/component/ads/AdBanner";
+import TableList from "@/component/lobby/TableList";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/app/supabaseClient";
-import AuthBrand from "@/app/components/AuthBrand";
-import ResetRequestModal from "@/component/auth/ResetRequestModal";
+export const metadata = { title: "Tables" };
 
-export default function HomePage() {
-  const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [user, setUser] = useState<any>(null);
-  const [error, setError] = useState("");
-
-  
-  const handlePlayAsGuest = async () => {
-    const { error } = await supabase.auth.signInAnonymously();
-    if (error) { setError(error.message); return; }
-    router.push("/dashboard"); // TODO: change to wherever guest users should land
-  }
-  
-  const handleSignup = async () => {
-    router.push("/signup")
-  };
-
-  const handleLogin = async () => {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error) setError(error.message);
-    else {
-      setUser(data.user);
-      router.push("/dashboard"); // TODO: change to wherever signed-in users should land
-    }
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-  };
-
-  const [resetOpen, setResetOpen] = useState(false);
-  const handleForgotPassword = () => setResetOpen(true);
-
+export default function Lobby() {
   return (
-    <main className="auth-page">
-      <title>Log in</title>
-      <AuthBrand />
-      <div className="auth-panel">
-        <div className="auth-card">                
-          <h2 className="font-display text-3xl">Log in</h2>
-          {error && <p className="mt-1 text-sm text-[#9e9393]">{error}</p>}
-          {!user ? (
-            <>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleLogin();
-                }}
-                className="mt-6 grid gap-4"
-              >
-                <label className="crud-field">
-                  <span>Email</span>
-                  <input 
-                    type="email" required
-                    placeholder="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </label>
-                <label className="crud-field">
-                  <span>Password</span>
-                  <input
-                    required
-                    type="password"
-                    autoComplete="current-password"
-                    minLength={6}
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  className="auth-link justify-self-end"
-                >
-                  Forgot password
-                </button>
-                <button type="submit" className="primary-action auth-submit w-full">
-                  Log in
-                </button>
-              </form>
-              <div className="auth-divider">
-                <span>New player?</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleSignup}
-                className="secondary-action w-full"
-              >
-                Sign Up
-              </button>
-              <button type="button" onClick={handlePlayAsGuest} className="auth-link mt-5 block w-full text-center">
-                Play as Guest
-              </button>
-            </>
-          ) : (
-            <div className="mt-6 grid gap-4">
-              <p className="text-[#c9bcbc]">Logged in as {user.email}</p>
-              <button
-                onClick={handleLogout}
-                className="secondary-action w-full"
-              >
-                Logout
-              </button>
-            </div>
-          )}
-          {resetOpen && (
-            <ResetRequestModal email={email}
-            onClose={() => setResetOpen(false)} />
-          )}
-        </div>
-      </div>
-    </main>
+    <>
+      <AdBanner />
+      <TableList />
+    </>
   );
 }

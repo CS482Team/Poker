@@ -1,16 +1,35 @@
 import { authHeaders } from "@/service/AuthService"
 
-export async function fetchBalance(): Promise<number> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/me/balance`, { headers: await authHeaders() })
-  if (!res.ok) throw new Error("Could not load balance")
-  const body = (await res.json()) as { balance: number }
-  return body.balance
+const BALANCE_TTL_MS = 10_000
+let cachedBalance: number | null = null
+let cachedAt = 0
+let inFlight: Promise<number> | null = null
+
+export async function fetchBalance(force = false): Promise<number> {
+  const now = Date.now()
+  if (!force && process.env.NODE_ENV !== "test" && cachedBalance !== null && now - cachedAt < BALANCE_TTL_MS) {
+    return cachedBalance
+  }
+  if (!force && process.env.NODE_ENV !== "test" && inFlight) return inFlight
+  inFlight = fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/me/balance`, { headers: await authHeaders() })
+    .then(async (res) => {
+      if (!res.ok) throw new Error("Could not load balance")
+      const body = (await res.json()) as { balance: number }
+      cachedBalance = body.balance
+      cachedAt = Date.now()
+      return body.balance
+    })
+    .finally(() => {
+      inFlight = null
+    })
+  return inFlight
 }
 
 const BALANCE_EVENT = "balance-changed"
 
-/* updates the navbar straight away instead of on the next page change */
 export function announceBalance(balance: number): void {
+  cachedBalance = balance
+  cachedAt = Date.now()
   window.dispatchEvent(new CustomEvent<number>(BALANCE_EVENT, { detail: balance }))
 }
 
