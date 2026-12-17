@@ -1,7 +1,9 @@
 import { closeVote, configForTable, getTableView, humanTurn, leaveGame, openVote, startGame, takeAction, timeOut, voteToPlayAgain, voteWon } from "../services/GameService"
 import { gameDAO } from "../dao/GameDAO"
 import { insertMatch, insertMatchAction, insertMatchPlayers, nextMatchNumber } from "../dao/MatchDAO"
+import { getTable } from "../dao/TableDAO"
 import type { SeatInput } from "../../../shared/GameState"
+import type { Table } from "../../../shared/Table"
 
 jest.mock("../dao/MatchDAO")
 jest.mock("../dao/TableDAO", () => ({ getTable: jest.fn() }))
@@ -153,15 +155,38 @@ describe("winnings", () => {
 })
 
 describe("play again vote", () => {
+  // "d" sat down after the hand was dealt, so they're seated but not in game.players
+  const seatedAt = (...userIds: string[]) =>
+    jest.mocked(getTable).mockResolvedValue({ seats: userIds.map(userId => ({ userId })) } as Table)
+
+  afterEach(() => closeVote("t1"))
+
   it("waits for the delay and enough votes", async () => {
     const game = await started()
+    seatedAt("a", "b", "c")
     openVote("t1", 2, 1000)
-    voteToPlayAgain(game.id, "a")
+    await voteToPlayAgain(game.id, "a")
     expect(voteWon("t1", 2000)).toBe(false)
-    voteToPlayAgain(game.id, "b")
+    await voteToPlayAgain(game.id, "b")
     expect(voteWon("t1", 500)).toBe(false)
     expect(voteWon("t1", 2000)).toBe(true)
-    closeVote("t1")
+  })
+
+  it("lets someone who sat down after the deal ready up", async () => {
+    const game = await started()
+    seatedAt("a", "b", "c", "d")
+    openVote("t1", 2, 0)
+    expect(await voteToPlayAgain(game.id, "a")).toBe("t1")
+    expect(await voteToPlayAgain(game.id, "d")).toBe("t1")
+    expect(voteWon("t1", 1)).toBe(true)
+  })
+
+  it("doesn't let a spectator without a seat vote", async () => {
+    const game = await started()
+    seatedAt("a", "b", "c")
+    openVote("t1", 1, 0)
+    expect(await voteToPlayAgain(game.id, "watcher")).toBeNull()
+    expect(voteWon("t1", 1)).toBe(false)
   })
 })
 

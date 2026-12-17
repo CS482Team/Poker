@@ -66,8 +66,8 @@ async function startTurnTimer(tableId: string) {
   }, TURN_TIME))
 }
 
-export function againController(req: Request, res: Response): void {
-  const tableId = voteToPlayAgain(String(req.params.gameId), res.locals.userId)
+export async function againController(req: Request, res: Response): Promise<void> {
+  const tableId = await voteToPlayAgain(String(req.params.gameId), res.locals.userId)
   if (!tableId) {
     res.status(409).json({ error: "No vote to join" })
     return

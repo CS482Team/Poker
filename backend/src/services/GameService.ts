@@ -123,10 +123,14 @@ export function setVoteNeeded(tableId: string, needed: number) {
   if (vote) vote.needed = needed
 }
 
-export function voteToPlayAgain(gameId: string, playerId: PlayerId): string | null {
+// Anyone seated at the table can vote, including someone who sat down after the deal,
+// since they count toward `needed` too; spectators without a seat can't
+export async function voteToPlayAgain(gameId: string, playerId: PlayerId): Promise<string | null> {
   const game = gameDAO.get(gameId)
-  const vote = game && votes.get(game.tableId)
-  if (!game || !vote || !game.players.some(p => p.id === playerId)) return null
+  if (!game || !votes.has(game.tableId)) return null
+  const table = await getTable(game.tableId)
+  const vote = votes.get(game.tableId) // re-read: the vote may have closed while the table loaded
+  if (!vote || !table?.seats.some(s => s.userId === playerId)) return null
   vote.voters.add(playerId)
   return game.tableId
 }

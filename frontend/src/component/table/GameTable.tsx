@@ -352,7 +352,7 @@ export default function GameTable({ id }: { id: string }) {
             </button>
           </div>
         )}
-        {view?.playAgain && !spectating && (
+        {view?.playAgain && seated && (
           <div className="mt-6 flex items-center justify-center gap-4">
             <button type="button" onClick={() => playAgain(view.gameId).catch((e: Error) => setActionError(e.message))} disabled={view.playAgain.voted} className="secondary-action">
               {view.playAgain.voted ? "Waiting for others" : "Play Again?"}
