@@ -28,16 +28,3 @@ export async function setEmail(userId: string, email: string): Promise<boolean> 
 
   return true
 }
-
-/* sets a new password; Supabase hashes it the same way as at sign-up */
-export async function setPassword(userId: string, password: string): Promise<void> {
-  const { error } = await getSupabase().auth.admin.updateUserById(userId, { password })
-
-  if (error) throw error
-}
-
-export async function findUserIdByEmail(email: string): Promise<string | null> {
-  const { data, error } = await getSupabase().rpc("user_id_for_email", { lookup: email })
-  if (error) throw error
-  return data
-}

@@ -39,8 +39,8 @@ export default function RoomSettings({ table, onClose }: { table: Table; onClose
             ×
           </button>
         </div>
-        <div className="grid gap-4 p-5 sm:grid-cols-3">
-          <label className={`${labelClass} sm:col-span-3`}>
+        <div className="grid grid-cols-3 gap-2.5 p-4">
+          <label className={`${labelClass} col-span-3`}>
             Room Name
             <input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} className={boxClass} />
           </label>
@@ -59,9 +59,9 @@ export default function RoomSettings({ table, onClose }: { table: Table; onClose
               <input type="checkbox" checked={turnTimerEnabled} onChange={(e) => setTurnTimerEnabled(e.target.checked)} />
             </span>
           </label>
-          <p className="text-sm text-[#b5a9a9] sm:col-span-3">Some settings only take effect next round.</p>
-          {error && <p className="text-sm text-red-400 sm:col-span-3">{error}</p>}
-          <div className="mt-3 flex justify-end sm:col-span-3">
+          <p className="col-span-3 text-sm text-[#b5a9a9]">Some settings only take effect next round.</p>
+          {error && <p className="col-span-3 text-sm text-red-400">{error}</p>}
+          <div className="col-span-3 mt-1 flex justify-end">
             <button type="submit" disabled={saving} className="primary-action">
               {saving ? "Saving…" : "Save"}
             </button>

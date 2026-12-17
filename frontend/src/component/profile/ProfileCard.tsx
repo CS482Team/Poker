@@ -27,7 +27,7 @@ export default function ProfileCard() {
     )
   }
 
-  if (!profile) return <p className="mb-6 text-[#9e9393]">Loading your profile…</p>
+  if (!profile) return <p className="mb-6 text-[#e8dede]">Loading your profile…</p>
 
   return (
     <>
@@ -38,11 +38,11 @@ export default function ProfileCard() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="page-title truncate">{profile.username}</h1>
-            <button type="button" aria-label="Edit profile" title="Edit profile" onClick={() => setEditing(true)} className="grid size-9 shrink-0 place-items-center rounded-md text-[#b5a9a9] transition-colors hover:bg-white/10 hover:text-white">
+            <button type="button" aria-label="Edit profile" title="Edit profile" onClick={() => setEditing(true)} className="grid size-9 shrink-0 place-items-center rounded-md text-[#e8dede] transition-colors hover:bg-white/10 hover:text-white">
               <Icon d={PENCIL} size={18} />
             </button>
           </div>
-          <p className="text-[#b8aeae]">{profile.isGuest ? "Guest account" : profile.email}</p>
+          <p className="text-[#e8dede]">{profile.isGuest ? "Guest account" : profile.email}</p>
         </div>
       </section>
       {!profile.isGuest && <BadgeList badges={profile.badges ?? []} />}

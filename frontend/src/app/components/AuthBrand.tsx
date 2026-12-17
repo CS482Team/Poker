@@ -28,7 +28,7 @@ export default function AuthBrand() {
                 <br />
                 Diamonds
             </h1>
-            <p className="auth-lede whitespace-nowrap">
+            <p className="auth-lede">
                 Sit at your first table to claim your $2,500 welcome stack.
             </p>
             <p className="auth-facts">

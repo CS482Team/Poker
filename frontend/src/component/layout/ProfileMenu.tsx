@@ -3,6 +3,7 @@
 import { supabase } from "@/app/supabaseClient"
 import Avatar from "@/component/cosmetic/Avatar"
 import { AvatarBadge } from "@/component/badge/BadgeIcon"
+import Modal from "@/component/common/Modal"
 import Icon, { FRIENDS, ITEMS, LEAVE, SHIELD, USER } from "@/component/common/Icon"
 import { useMyLoadout } from "@/hook/useMyLoadout"
 import { isAdmin } from "@/service/AdminService"
@@ -18,6 +19,7 @@ export default function ProfileMenu() {
   const router = useRouter()
   const [admin, setAdmin] = useState(false)
   const [open, setOpen] = useState(false)
+  const [confirmingLogOut, setConfirmingLogOut] = useState(false)
   const [picture, setPicture] = useState<string | null>(null)
   const [requests, setRequests] = useState(0) // friend requests waiting on you
   const [badge, setBadge] = useState<Badge | null>(null)
@@ -59,7 +61,7 @@ export default function ProfileMenu() {
   async function logOut() {
     await supabase.auth.signOut()
     setOpen(false)
-    router.push("/")
+    router.push("/login")
   }
 
   const avatarUrl = loadout.avatar?.assetUrl ?? picture
@@ -70,14 +72,7 @@ export default function ProfileMenu() {
   return (
     <div ref={menuRef} className="relative">
       <button type="button" aria-label={requests > 0 ? `Profile menu, ${requests} friend request${requests === 1 ? "" : "s"}` : "Profile menu"} onClick={() => setOpen(!open)} className={`avatar-initial relative size-11! ${ringAnimation}`} style={ring}>
-        {avatarUrl ? (
-          <Avatar username="" url={avatarUrl} />
-        ) : (
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" />
-          </svg>
-        )}
+        {avatarUrl ? <Avatar username="" url={avatarUrl} /> : <Icon d={USER} size={24} />}
         {requests > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-[#1e1a1a] bg-red-500" />}
         <AvatarBadge badge={badge} size={18} />
       </button>
@@ -106,11 +101,16 @@ export default function ProfileMenu() {
               Admin
             </Link>
           )}
-          <button type="button" className="sign-out" onClick={logOut}>
+          <button type="button" className="sign-out" onClick={() => setConfirmingLogOut(true)}>
             <Icon d={LEAVE} />
             Log out
           </button>
         </div>
+      )}
+      {confirmingLogOut && (
+        <Modal title="Log out?" confirmLabel="Log out" danger onConfirm={logOut} onClose={() => setConfirmingLogOut(false)}>
+          <p className="text-sm leading-relaxed text-[#d8cfcf]">You&apos;ll be signed out of this browser. Any table you&apos;re sitting at will cash you out.</p>
+        </Modal>
       )}
     </div>
   )

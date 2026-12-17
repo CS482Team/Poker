@@ -1,4 +1,5 @@
 import express from "express"
+import compression from "compression"
 import cors from "cors"
 
 import { adRouter } from "./route/AdRouter"
@@ -12,9 +13,11 @@ import { tableRouter } from "./route/TableRouter"
 import { userRouter } from "./route/UserRouter"
 
 export const app = express()
-app.use(cors())
-// TODO: move ad images to a storage bucket instead of the request body
-app.use(express.json({ limit: "5mb" }))
+app.use(compression())
+app.use(cors({ origin: process.env.FRONTEND_URL || true, maxAge: 86400 }))
+app.use("/users/me/avatar", express.json({ limit: "5mb" }))
+app.use("/admin/ads", express.json({ limit: "5mb" }))
+app.use(express.json({ limit: "100kb" }))
 app.get("/health", (_, res) => res.json({ ok: true }))
 app.use("/admin", adminRouter)
 app.use("/ads", adRouter)

@@ -4,6 +4,7 @@ import type { Ad } from "@shared/Ad"
 import { AD_WATCH_SECONDS } from "@shared/Rules"
 import Icon, { CHECK, PLAY } from "@/component/common/Icon"
 import { claimAd, startWatching } from "@/service/AdService"
+import { announceBalance, fetchBalance } from "@/service/BalanceService"
 import { useEffect, useState } from "react"
 
 export default function AdWatchModal({ ad, onClose }: { ad: Ad; onClose: () => void }) {
@@ -27,7 +28,10 @@ export default function AdWatchModal({ ad, onClose }: { ad: Ad; onClose: () => v
   useEffect(() => {
     if (seconds !== AD_WATCH_SECONDS) return
     claimAd(ad.id)
-      .then(setReward)
+      .then((earned) => {
+        setReward(earned)
+        fetchBalance(true).then(announceBalance).catch(() => {})
+      })
       .catch((err: Error) => setError(err.message))
   }, [seconds, ad.id])
 

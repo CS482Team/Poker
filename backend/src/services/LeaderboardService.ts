@@ -80,8 +80,35 @@ export function rankPlayers(stats: PlayerStats[], minHands: number): (PlayerStat
   return ranked
 }
 
-/* the leaderboard for a timeframe, plus where `userId` stands (if given and rankable) */
+const LEADERBOARD_TTL_MS = 30_000
+const leaderboardCache = new Map<
+  Timeframe,
+  {
+    at: number
+    entries: LeaderboardEntry[]
+    current: PlayerStats[]
+    period: ReturnType<typeof periodFor>
+    minHands: number
+  }
+>()
+
 export async function getLeaderboard(timeframe: Timeframe, userId: string | null, now: Date = new Date()): Promise<Leaderboard> {
+  const cached = process.env.NODE_ENV !== "test" ? leaderboardCache.get(timeframe) : undefined
+  if (cached && now.getTime() - cached.at < LEADERBOARD_TTL_MS) {
+    return {
+      timeframe,
+      label: cached.period.label,
+      periodStart: cached.period.from?.toISOString() ?? null,
+      periodEnd: cached.period.to.toISOString(),
+      comparedTo: cached.period.comparedTo,
+      minHands: cached.minHands,
+      updatedAt: new Date(cached.at).toISOString(),
+      totalRanked: cached.entries.length,
+      top: cached.entries.filter((e) => e.rank <= LEADERBOARD_SIZE),
+      me: userId ? await myStanding(userId, cached.entries, cached.current, cached.minHands) : null,
+    }
+  }
+
   const period = periodFor(timeframe, now)
   const minHands = LEADERBOARD_MIN_HANDS[timeframe]
   const [current, previous] = await Promise.all([
@@ -105,6 +132,10 @@ export async function getLeaderboard(timeframe: Timeframe, userId: string | null
       winRate: p.handsWon / p.handsPlayed,
     }
   })
+
+  if (process.env.NODE_ENV !== "test") {
+    leaderboardCache.set(timeframe, { at: now.getTime(), entries, current, period, minHands })
+  }
 
   return {
     timeframe,

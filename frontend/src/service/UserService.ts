@@ -23,6 +23,18 @@ export function isGuest(): boolean {
   }
 }
 
+export function getCurrentUsername(): string {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) return "";
+  const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+  try {
+    const user = JSON.parse(localStorage.getItem(key) ?? "null")?.user;
+    return user?.user_metadata?.username ?? (user?.is_anonymous ? "Guest" : "");
+  } catch {
+    return "";
+  }
+}
+
 export function getCurrentUserId(): string {
   return signedInUserId() ?? "";
 }

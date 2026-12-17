@@ -8,6 +8,7 @@ import { RateLimiter } from "../socket/RateLimiter"
 import { dailyRewardStatus } from "../services/DailyReward"
 import { DAILY_REWARDS, LEADERBOARD_TIMEFRAMES } from "../../../shared/Rules"
 import { getLeaderboard } from "../services/LeaderboardService"
+import { emitBalance } from "../socket/io"
 import { awardClosedPeriods, getMyBadges } from "../services/BadgeService"
 import type { Timeframe } from "../../../shared/Leaderboard"
 
@@ -136,6 +137,7 @@ export async function claimDailyReward(_req: Request, res: Response) {
   const reward = DAILY_REWARDS[status.day - 1]!
   const balance = (await getBalance(userId)) + reward
   await setBalance(userId, balance)
+  emitBalance(userId, balance)
   await logBalanceChange(userId, reward, "daily_reward")
   res.json({ day: status.day, reward, balance })
 }

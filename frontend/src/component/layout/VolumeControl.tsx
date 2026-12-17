@@ -1,15 +1,16 @@
 "use client"
 
 /* the speaker button in the navbar: music and effects volumes, plus mute */
+import Icon, { VOLUME, VOLUME_LOW, VOLUME_OFF } from "@/component/common/Icon"
 import { useSoundSettings } from "@/hook/useSoundSettings"
 import { playEffect, setSoundSettings } from "@/service/SoundService"
 import { useEffect, useRef, useState } from "react"
 
 export default function VolumeControl() {
-  const { music, effects, muted } = useSoundSettings()
+  const { music, effects, muted, musicMuted } = useSoundSettings()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
-  const silent = muted || (music === 0 && effects === 0)
+  const silent = muted || ((music === 0 || musicMuted) && effects === 0)
 
   useEffect(() => {
     if (!open) return
@@ -34,7 +35,19 @@ export default function VolumeControl() {
               <SpeakerIcon silent={muted} loud />
             </button>
           </div>
-          <VolumeSlider label="Music" value={music} disabled={muted} onChange={(value) => setSoundSettings({ music: value })} />
+          <div className="mb-2 flex items-center justify-between text-xs text-ink-muted">
+            <span>Music</span>
+            <button
+              type="button"
+              aria-label={musicMuted ? "Unmute music" : "Mute music"}
+              disabled={muted}
+              onClick={() => setSoundSettings({ musicMuted: !musicMuted })}
+              className="rounded px-1.5 py-0.5 text-xs font-semibold text-ink hover:bg-white/10 disabled:opacity-40"
+            >
+              {musicMuted ? "Muted" : "On"}
+            </button>
+          </div>
+          <VolumeSlider label="Music" value={musicMuted ? 0 : music} disabled={muted} onChange={(value) => setSoundSettings({ music: value, musicMuted: value === 0 })} />
           {/* a sample on release, so you can hear the level you picked */}
           <VolumeSlider label="Effects" value={effects} disabled={muted} onChange={(value) => setSoundSettings({ effects: value })} onRelease={() => playEffect("chips")} />
         </div>
@@ -77,17 +90,5 @@ function VolumeSlider({ label, value, disabled, onChange, onRelease }: SliderPro
 }
 
 function SpeakerIcon({ silent, loud }: { silent: boolean; loud: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" />
-      {silent ? (
-        <path d="m22 9-6 6M16 9l6 6" />
-      ) : (
-        <>
-          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-          {loud && <path d="M19 5a10 10 0 0 1 0 14" />}
-        </>
-      )}
-    </svg>
-  )
+  return <Icon d={silent ? VOLUME_OFF : loud ? VOLUME : VOLUME_LOW} size={22} />
 }

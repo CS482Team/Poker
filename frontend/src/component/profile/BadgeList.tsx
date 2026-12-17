@@ -8,7 +8,7 @@ export default function BadgeList({ badges }: { badges: Badge[] }) {
     <section aria-labelledby="badges-heading" className="mb-6">
       <h2 id="badges-heading" className="mb-2 text-lg font-semibold">Badges</h2>
       {badges.length === 0 ? (
-        <p className="text-sm text-[#9e9393]">
+        <p className="text-sm text-[#e8dede]">
           Finish in the top 3 on the <Link href="/leaderboard" className="underline hover:text-white">leaderboard</Link> for a week, month or season to earn a badge.
         </p>
       ) : (

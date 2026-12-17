@@ -17,7 +17,7 @@ jest.mock("../services/ShopService", () => ({ withCosmetics: async (table: unkno
 jest.mock("../services/BadgeService", () => ({ withBadges: async (table: unknown) => table }))
 jest.mock("../services/ChatService", () => ({ getHistory: jest.fn().mockResolvedValue([]) }))
 
-const detail = { id: "t1", name: "Table", maxPlayers: 2, buyIn: 100, status: 1, variant: "five-card-draw", minimumBet: 5, ante: 1, seats: [] }
+const detail = { id: "t1", name: "Table", hostId: null, maxPlayers: 2, buyIn: 100, status: 1, variant: "five-card-draw", minimumBet: 5, ante: 1, botCount: 0, chatEnabled: true, turnTimerEnabled: false, seats: [] }
 
 let server: HttpServer
 let client: Socket

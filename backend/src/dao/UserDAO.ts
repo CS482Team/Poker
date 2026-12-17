@@ -2,6 +2,41 @@ import { getSupabase } from "../config/Supabase"
 import type { PlayerSummary } from "../../../shared/PlayerHistory"
 import type { MyProfile } from "../../../shared/User"
 
+const TOKEN_TTL_MS = 60_000
+const ROLE_TTL_MS = 30_000
+const MAX_CACHE_SIZE = 2000
+const tokenCache = new Map<string, { userId: string | null; expiresAt: number }>()
+const roleCache = new Map<string, { role: number; expiresAt: number }>()
+const bannedUsers = new Set<string>()
+let jwks: ReturnType<typeof import("jose").createRemoteJWKSet> | null = null
+
+async function getJwks() {
+  if (jwks) return jwks
+  const url = process.env.SUPABASE_URL
+  if (!url || !/^https?:\/\//.test(url)) return null
+  const { createRemoteJWKSet } = await import("jose")
+  jwks = createRemoteJWKSet(new URL(`${url.replace(/\/$/, "")}/auth/v1/.well-known/jwks.json`))
+  return jwks
+}
+
+async function verifyJwtLocally(token: string): Promise<string | null | undefined> {
+  if (token.split(".").length !== 3) return undefined
+  const secret = process.env.SUPABASE_JWT_SECRET
+  try {
+    const { jwtVerify } = await import("jose")
+    if (secret) {
+      const { payload } = await jwtVerify(token, new TextEncoder().encode(secret))
+      return typeof payload.sub === "string" ? payload.sub : null
+    }
+    const keySet = await getJwks()
+    if (!keySet) return undefined
+    const { payload } = await jwtVerify(token, keySet)
+    return typeof payload.sub === "string" ? payload.sub : null
+  } catch {
+    return undefined
+  }
+}
+
 /* gets a user's chips */
 export async function getBalance(userId: string): Promise<number> {
   const { data, error } = await getSupabase().from("user").select("chip_balance").eq("id", userId).single()
@@ -28,19 +63,46 @@ export async function setBalance(userId: string, balance: number): Promise<void>
 }
 
 export async function getRole(userId: string): Promise<number> {
+  if (process.env.NODE_ENV !== "test") {
+    const cached = roleCache.get(userId)
+    if (cached && cached.expiresAt > Date.now()) return cached.role
+  }
   const { data, error } = await getSupabase().from("user").select("role").eq("id", userId).single()
 
   if (error) throw error
 
+  if (process.env.NODE_ENV !== "test") {
+    if (roleCache.size >= MAX_CACHE_SIZE) roleCache.clear()
+    roleCache.set(userId, { role: data.role, expiresAt: Date.now() + ROLE_TTL_MS })
+  }
   return data.role
 }
 
 export async function getUserIdFromToken(token: string): Promise<string | null> {
+  if (process.env.NODE_ENV !== "test") {
+    const cached = tokenCache.get(token)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.userId && bannedUsers.has(cached.userId) ? null : cached.userId
+    }
+    const localId = await verifyJwtLocally(token)
+    if (localId !== undefined) {
+      const resolved = localId && bannedUsers.has(localId) ? null : localId
+      if (tokenCache.size >= MAX_CACHE_SIZE) tokenCache.clear()
+      tokenCache.set(token, { userId: resolved, expiresAt: Date.now() + TOKEN_TTL_MS })
+      return resolved
+    }
+  }
+
   const { data } = await getSupabase().auth.getUser(token)
   const user = data.user
-  if (!user || (user.banned_until && new Date(user.banned_until) > new Date())) return null
+  const userId = !user || (user.banned_until && new Date(user.banned_until) > new Date()) ? null : user.id
 
-  return user.id
+  if (process.env.NODE_ENV !== "test") {
+    if (tokenCache.size >= MAX_CACHE_SIZE) tokenCache.clear()
+    tokenCache.set(token, { userId, expiresAt: Date.now() + TOKEN_TTL_MS })
+  }
+
+  return userId
 }
 
 export async function removeUser(userId: string): Promise<void> {
@@ -48,6 +110,8 @@ export async function removeUser(userId: string): Promise<void> {
   if (error) throw error
   const { error: dbError } = await getSupabase().from("user").update({ banned: true }).eq("id", userId)
   if (dbError) throw dbError
+  bannedUsers.add(userId)
+  roleCache.delete(userId)
 }
 
 export async function getProfile(userId: string): Promise<Omit<MyProfile, "badges">> {
@@ -79,6 +143,7 @@ export async function getAllPlayers(): Promise<PlayerSummary[]> {
     .select("id, username, chip_balance, banned, match_players(count)")
     .eq("role", 0)
     .order("username")
+    .limit(500)
 
   if (error) throw error
 
@@ -114,6 +179,7 @@ export async function unbanUser(userId: string): Promise<void> {
   if (error) throw error
   const { error: dbError } = await getSupabase().from("user").update({ banned: false }).eq("id", userId)
   if (dbError) throw dbError
+  bannedUsers.delete(userId)
 }
 
 /* a leaderboard player's chips, or null if they can't be ranked (a guest, an admin, or no such user) */

@@ -10,7 +10,7 @@ jest.mock("@/service/ShopService", () => {
   const actual = jest.requireActual("@/service/ShopService")
   return { ShopRequestError: actual.ShopRequestError, fetchInventory: jest.fn(), fetchLoadout: jest.fn(), equipItem: jest.fn(), unequipSlot: jest.fn(), announceLoadout: jest.fn() }
 })
-jest.mock("@/service/UserService", () => ({ getCurrentUserId: jest.fn(), fetchUsername: jest.fn() }))
+jest.mock("@/service/UserService", () => ({ getCurrentUserId: jest.fn(), getCurrentUsername: jest.fn(), fetchUsername: jest.fn() }))
 
 const lattice = makeItem({ id: "c1", name: "Midnight Lattice", type: "card_back", owned: true })
 const spender = makeItem({ id: "t1", name: "Big Spender", type: "name_tag", rarity: "legendary", style: { text: "Big Spender" }, owned: true })
@@ -61,7 +61,7 @@ describe("MyItemsPage", () => {
   it("asks guests to sign in without calling the API", async () => {
     jest.mocked(getCurrentUserId).mockReturnValue("")
     render(<MyItemsPage />)
-    expect(await screen.findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/")
+    expect(await screen.findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
     expect(fetchInventory).not.toHaveBeenCalled()
   })
 

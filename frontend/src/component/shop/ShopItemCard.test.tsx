@@ -64,6 +64,6 @@ describe("ShopItemCard", () => {
 
   it("asks guests to sign in", () => {
     setup({ signedIn: false, balance: null })
-    expect(screen.getByRole("link", { name: "Sign in to buy" })).toHaveAttribute("href", "/")
+    expect(screen.getByRole("link", { name: "Sign in to buy" })).toHaveAttribute("href", "/login")
   })
 })

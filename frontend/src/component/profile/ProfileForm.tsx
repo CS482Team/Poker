@@ -50,7 +50,7 @@ export default function ProfileForm({ profile, onCancel, onSaved }: Props) {
           </button>
         </div>
 
-        <div className="grid gap-4 p-5">
+        <div className="grid gap-3 p-4">
           <div className="mb-1 flex items-center gap-4">
             <div className="avatar-picker">
               <ImagePicker imageUrl={avatarUrl} onChange={(url) => compressImage(url).then(setAvatarUrl, (err: Error) => setError(err.message))} className="">

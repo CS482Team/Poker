@@ -3,10 +3,10 @@ import VolumeControl from "@/component/layout/VolumeControl"
 import { getSoundSettings, onSoundSettingsChange, playEffect, setSoundSettings } from "@/service/SoundService"
 
 jest.mock("@/service/SoundService", () => {
-  let settings = { music: 0.3, effects: 0.8, muted: false }
+  let settings = { music: 0.3, effects: 0.8, muted: false, musicMuted: false }
   const listeners = new Set<() => void>()
   return {
-    DEFAULT_SOUND_SETTINGS: { music: 0.3, effects: 0.8, muted: false },
+    DEFAULT_SOUND_SETTINGS: { music: 0.1, effects: 0.25, muted: false, musicMuted: true },
     getSoundSettings: jest.fn(() => settings),
     setSoundSettings: jest.fn((change: object) => {
       settings = { ...settings, ...change }
@@ -26,7 +26,7 @@ function open() {
 
 beforeEach(() => {
   jest.clearAllMocks()
-  act(() => setSoundSettings({ music: 0.3, effects: 0.8, muted: false }))
+  act(() => setSoundSettings({ music: 0.3, effects: 0.8, muted: false, musicMuted: false }))
   jest.clearAllMocks()
 })
 
@@ -42,7 +42,7 @@ describe("VolumeControl", () => {
     render(<VolumeControl />)
     open()
     fireEvent.change(screen.getByRole("slider", { name: "Music volume" }), { target: { value: "55" } })
-    expect(setSoundSettings).toHaveBeenCalledWith({ music: 0.55 })
+    expect(setSoundSettings).toHaveBeenCalledWith({ music: 0.55, musicMuted: false })
     fireEvent.change(screen.getByRole("slider", { name: "Effects volume" }), { target: { value: "10" } })
     expect(setSoundSettings).toHaveBeenCalledWith({ effects: 0.1 })
   })

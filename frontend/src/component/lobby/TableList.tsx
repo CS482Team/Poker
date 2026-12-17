@@ -8,6 +8,7 @@ import { getCurrentTableId, setCurrentTableId } from "@/service/CurrentTableServ
 import { watchTables } from "@/service/SocketService"
 import { fetchTables, joinTable, SIGNED_OUT } from "@/service/TableService"
 import { isGuest } from "@/service/UserService"
+import { useIsMobile } from "@/hook/useIsMobile"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -27,6 +28,7 @@ function actionIcon(isCurrent: boolean, isFull: boolean) {
 
 export default function TableList() {
   const router = useRouter()
+  const isMobile = useIsMobile()
   const [tables, setTables] = useState<Table[]>([])
   const [loading, setLoading] = useState(true)
   const [guest, setGuest] = useState(true)
@@ -56,7 +58,7 @@ export default function TableList() {
       }
       router.push(`/table/${table.id}`)
     } catch (err) {
-      if ((err as Error).message === SIGNED_OUT) router.push("/")
+      if ((err as Error).message === SIGNED_OUT) router.push("/login")
       else setError((err as Error).message)
     }
   }
@@ -71,7 +73,7 @@ export default function TableList() {
             </button>
           )}
           <h1 className="page-title">
-            Tables <small>{tables.length} tables</small>
+            Tables {!isMobile && <small>{tables.length} tables</small>}
           </h1>
         </div>
         <DailyRewards />

@@ -46,14 +46,16 @@ export async function finishMatch(matchId: string, winnerId: string | null, pot:
     .update({ winner_id: winnerId, pot, ended_at: new Date().toISOString() })
     .eq("id", matchId)
   if (error) throw error
-  for (const r of results) {
-    const { error } = await getSupabase()
-      .from("match_players")
-      .update({ net_result: r.netResult, hand_rank: r.handRank, hand_history: { dealt: r.dealt, final: r.final } })
-      .eq("match_id", matchId)
-      .eq("seat_number", r.seatNumber)
-    if (error) throw error
-  }
+  await Promise.all(
+    results.map(async (r) => {
+      const { error } = await getSupabase()
+        .from("match_players")
+        .update({ net_result: r.netResult, hand_rank: r.handRank, hand_history: { dealt: r.dealt, final: r.final } })
+        .eq("match_id", matchId)
+        .eq("seat_number", r.seatNumber)
+      if (error) throw error
+    }),
+  )
 }
 
 export async function getPlayerHands(userId: string): Promise<HandRecord[]> {
@@ -62,6 +64,7 @@ export async function getPlayerHands(userId: string): Promise<HandRecord[]> {
     .select("net_result, match(id, table_name, match_number, pot, ended_at, winner:user(username))")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
+    .limit(100)
   if (error) throw error
   return data
     .filter((row: any) => row.match.ended_at)

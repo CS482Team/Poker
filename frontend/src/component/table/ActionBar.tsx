@@ -73,7 +73,7 @@ export default function ActionBar({ legalActions, busy, onAction }: ActionBarPro
   }
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="bet-bar flex flex-col items-center gap-2">
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button disabled={busy || !fold} onClick={() => onAction("fold")} className={`${BUTTON} text-[#f0503c]`}>
           Fold

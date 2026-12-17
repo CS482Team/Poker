@@ -15,7 +15,7 @@ export default function AdminPanel() {
   useEffect(() => {
     isAdmin()
       .catch(() => false)
-      .then((ok) => (ok ? setAllowed(true) : router.replace("/dashboard")))
+      .then((ok) => (ok ? setAllowed(true) : router.replace("/")))
   }, [router])
 
   if (!allowed) return null

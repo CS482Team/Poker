@@ -59,8 +59,8 @@ export default function Shop() {
           {error}
         </p>
       )}
-      {!items && !error && <p className="py-10 text-center text-lg text-[#9e9393]">Loading the shop…</p>}
-      {items && categories.length === 0 && <p className="py-10 text-center text-lg text-[#9e9393]">Nothing for sale right now. Check back soon.</p>}
+      {!items && !error && <p className="py-10 text-center text-lg text-[#e8dede]">Loading the shop…</p>}
+      {items && categories.length === 0 && <p className="py-10 text-center text-lg text-[#e8dede]">Nothing for sale right now. Check back soon.</p>}
 
       {active && (
         <>
@@ -102,7 +102,7 @@ function ShopHeader({ signedIn }: { signedIn: boolean }) {
           My Items
         </Link>
       ) : (
-        <Link href="/" className="secondary-action">
+        <Link href="/login" className="secondary-action">
           Sign in to start collecting
         </Link>
       )}

@@ -1,9 +1,25 @@
 import { supabase } from "@/app/supabaseClient";
 
-/* the signed in player's session token, or undefined when signed out */
+let cachedToken: string | undefined;
+let tokenKnown = false;
+let subscribed = false;
+
+function ensureSubscribed() {
+  if (subscribed || typeof supabase.auth.onAuthStateChange !== "function") return;
+  subscribed = true;
+  supabase.auth.onAuthStateChange((_event, session) => {
+    cachedToken = session?.access_token;
+    tokenKnown = true;
+  });
+}
+
 export async function accessToken(): Promise<string | undefined> {
+  ensureSubscribed();
+  if (tokenKnown) return cachedToken;
   const { data } = await supabase.auth.getSession();
-  return data.session?.access_token;
+  cachedToken = data.session?.access_token;
+  tokenKnown = true;
+  return cachedToken;
 }
 
 export function socketAuth(send: (data: { token?: string }) => void) {

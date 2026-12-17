@@ -5,12 +5,14 @@ import { createAd, deleteAd, editAd, getActiveAds, getAd, getAllAds, setAdActive
 import { logBalanceChange } from "../dao/BalanceLogDAO"
 import { getBalance, setBalance } from "../dao/UserDAO"
 import { finishWatch, startWatch } from "../services/AdWatchService"
+import { emitBalance } from "../socket/io"
 
 export async function listAds(_req: Request, res: Response) {
   res.json(await getAllAds())
 }
 
 export async function listActiveAds(_req: Request, res: Response) {
+  res.set("Cache-Control", "public, max-age=30")
   res.json(await getActiveAds())
 }
 
@@ -35,9 +37,13 @@ export async function claimAd(req: Request<{ id: string }>, res: Response) {
     res.status(409).json({ error: "Watch the whole ad first" })
     return
   }
-  await setBalance(userId, (await getBalance(userId)) + ad.rewardAmount)
-  await logBalanceChange(userId, ad.rewardAmount, "ad_reward")
-  await createAdClaim(userId, ad.id)
+  const nextBalance = (await getBalance(userId)) + ad.rewardAmount
+  await setBalance(userId, nextBalance)
+  emitBalance(userId, nextBalance)
+  await Promise.all([
+    logBalanceChange(userId, ad.rewardAmount, "ad_reward"),
+    createAdClaim(userId, ad.id),
+  ])
   res.json({ reward: ad.rewardAmount })
 }
 

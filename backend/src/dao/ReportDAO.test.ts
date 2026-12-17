@@ -1,4 +1,4 @@
-import { createReport, getReport, getReports, hasOpenReset, resolveReport } from "./ReportDAO"
+import { createReport, getReport, getReports, resolveReport } from "./ReportDAO"
 import { calls, failure, mockState, resetMock } from "./mockSupabase"
 
 jest.mock("@supabase/supabase-js", () => require("./mockSupabase").supabaseMock)
@@ -21,15 +21,6 @@ describe("ReportDAO", () => {
     expect(calls).toContainEqual(["order", ["id", { ascending: false }]])
   })
 
-  it("checks for a reset request that's still waiting", async () => {
-    mockState.awaited = { count: 1, error: null }
-    expect(await hasOpenReset("u1")).toBe(true)
-    expect(calls).toContainEqual(["eq", ["kind", "password_reset"]])
-    expect(calls).toContainEqual(["eq", ["status", "open"]])
-    mockState.awaited = { count: 0, error: null }
-    expect(await hasOpenReset("u1")).toBe(false)
-  })
-
   it("marks a request resolved", async () => {
     mockState.awaited = { error: null }
     await resolveReport(7)
@@ -37,9 +28,8 @@ describe("ReportDAO", () => {
     expect(calls).toContainEqual(["eq", ["id", 7]])
   })
 
-  it("throws when resolving or checking fails", async () => {
+  it("throws when resolving fails", async () => {
     mockState.result = failure
-    await expect(hasOpenReset("u1")).rejects.toThrow("db down")
     await expect(resolveReport(7)).rejects.toThrow("db down")
   })
 
@@ -48,11 +38,6 @@ describe("ReportDAO", () => {
     expect(await getReport(2)).toEqual(report)
     mockState.result = { data: null }
     expect(await getReport(3)).toBeNull()
-  })
-
-  it("finds an open reset request", async () => {
-    mockState.result = { count: 1 }
-    expect(await hasOpenReset("u1")).toBe(true)
   })
 
   it("marks a report resolved", async () => {

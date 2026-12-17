@@ -7,9 +7,10 @@ export interface SoundSettings {
   music: number
   effects: number
   muted: boolean
+  musicMuted: boolean
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { music: 0.2, effects: 0.8, muted: false }
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { music: 0.1, effects: 0.25, muted: false, musicMuted: true }
 
 // files live in frontend/public/sound/; `level` evens out how loud each recording is
 const EFFECTS: Record<SoundEffect, { src: string; level: number }> = {
@@ -24,10 +25,13 @@ const EFFECTS: Record<SoundEffect, { src: string; level: number }> = {
 }
 const MUSIC_SRC = "/sound/music.ogg"
 const STORAGE_KEY = "hd-sound"
+const MUSIC_MUTED_KEY = "hd-music-muted"
 
 let settings: SoundSettings = loadSettings()
 const listeners = new Set<() => void>()
-let music: HTMLAudioElement | null = null // created on first startMusic, after the player has clicked something
+const effectPool = new Map<SoundEffect, HTMLAudioElement[]>()
+let music: HTMLAudioElement | null = null
+let musicStarted = false
 
 export function getSoundSettings(): SoundSettings {
   return settings
@@ -35,15 +39,22 @@ export function getSoundSettings(): SoundSettings {
 
 /** changes some settings, saves them and applies them straight away (including to music that's playing) */
 export function setSoundSettings(change: Partial<SoundSettings>): void {
+  const nextMusicMuted = change.musicMuted ?? (change.music !== undefined && change.music > 0 ? false : settings.musicMuted)
+  const nextMusic = change.music !== undefined
+    ? clamp(change.music)
+    : nextMusicMuted === false && settings.music === 0
+      ? DEFAULT_SOUND_SETTINGS.music
+      : settings.music
   settings = {
-    music: clamp(change.music ?? settings.music),
+    music: nextMusic,
     effects: clamp(change.effects ?? settings.effects),
     muted: change.muted ?? settings.muted,
+    musicMuted: nextMusicMuted,
   }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ music: settings.music, effects: settings.effects, muted: settings.muted }))
+    sessionStorage.setItem(MUSIC_MUTED_KEY, String(settings.musicMuted))
   } catch {
-    // storage can be blocked (private windows); the settings still apply for this visit
   }
   applyMusic()
   listeners.forEach((listener) => listener())
@@ -58,24 +69,39 @@ export function onSoundSettingsChange(listener: () => void): () => void {
 export function playEffect(name: SoundEffect): void {
   if (settings.muted || settings.effects === 0) return
   const { src, level } = EFFECTS[name]
-  const audio = new Audio(src) // a new element each time, so quick repeats can overlap
+  const pool = effectPool.get(name) ?? []
+  let audio = pool.find((a) => a.paused || a.ended)
+  if (!audio) {
+    audio = new Audio(src)
+    if (pool.length < 4) {
+      pool.push(audio)
+      effectPool.set(name, pool)
+    }
+  } else {
+    audio.currentTime = 0
+  }
   audio.volume = settings.effects * level
   quietly(audio.play())
 }
 
-/* browsers block sound until the player interacts with the page, so call this from a click or key press */
 export function startMusic(): void {
-  if (!music) {
-    music = new Audio(MUSIC_SRC)
-    music.loop = true
-  }
+  musicStarted = true
   applyMusic()
 }
 
+export function stopMusic(): void {
+  music?.pause()
+}
+
 function applyMusic() {
-  if (!music) return
+  const silent = settings.muted || settings.musicMuted || settings.music === 0
+  if (!music) {
+    if (!musicStarted || silent) return
+    music = new Audio(MUSIC_SRC)
+    music.loop = true
+  }
   music.volume = settings.music
-  if (settings.muted || settings.music === 0) music.pause()
+  if (silent) music.pause()
   else quietly(music.play())
 }
 
@@ -91,8 +117,9 @@ function clamp(volume: number) {
 function loadSettings(): SoundSettings {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")
-    return saved ? { ...DEFAULT_SOUND_SETTINGS, ...saved } : DEFAULT_SOUND_SETTINGS
+    const musicMuted = sessionStorage.getItem(MUSIC_MUTED_KEY) !== "false"
+    return saved ? { ...DEFAULT_SOUND_SETTINGS, ...saved, musicMuted } : { ...DEFAULT_SOUND_SETTINGS, musicMuted }
   } catch {
-    return DEFAULT_SOUND_SETTINGS // unreadable, or no storage (e.g. the server render)
+    return DEFAULT_SOUND_SETTINGS
   }
 }

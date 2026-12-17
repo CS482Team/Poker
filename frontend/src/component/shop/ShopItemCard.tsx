@@ -72,7 +72,7 @@ function Actions({ item, balance, signedIn, onStart }: ActionProps) {
 
   if (!signedIn) {
     return (
-      <Link href="/" className="secondary-action">
+      <Link href="/login" className="secondary-action">
         Sign in to buy
       </Link>
     )

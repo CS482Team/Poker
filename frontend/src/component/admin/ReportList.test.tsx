@@ -28,10 +28,4 @@ describe("ReportList", () => {
     render(<ReportList />)
     expect(await screen.findByText("Failed to load reports (500)")).toBeInTheDocument()
   })
-
-  it("tags password reset requests", async () => {
-    jest.mocked(fetchReports).mockResolvedValue([{ ...report, id: 2, kind: "password_reset" as const, body: "Asked for a password reset" }])
-    render(<ReportList />)
-    expect(await screen.findByText("Password reset")).toBeInTheDocument()
-  })
 })

@@ -4,9 +4,11 @@ import { announceBalance } from "@/service/BalanceService"
 import { claimDailyReward, fetchDailyReward } from "@/service/RewardService"
 import { DAILY_REWARDS } from "@shared/Rules"
 import type { DailyRewardStatus } from "@shared/User"
+import { useIsMobile } from "@/hook/useIsMobile"
 import { useEffect, useState } from "react"
 
 export default function DailyRewards() {
+  const isMobile = useIsMobile()
   const [status, setStatus] = useState<DailyRewardStatus | null>(null)
   const [claiming, setClaiming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,7 +36,7 @@ export default function DailyRewards() {
     <div className="flex items-center gap-4">
       {error && <p role="alert" className="text-sm font-medium text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]">{error}</p>}
       <div className="grid gap-2">
-        <p className="text-[13px] font-bold uppercase tracking-[.14em] text-[#d8cfcf]">Daily Rewards</p>
+        {!isMobile && <p className="text-[13px] font-bold uppercase tracking-[.14em] text-[#d8cfcf]">Daily Rewards</p>}
         <ol aria-label="Daily rewards" className="daily-chips">
           {DAILY_REWARDS.map((chips, i) => {
             const day = i + 1
