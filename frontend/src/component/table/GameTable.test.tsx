@@ -378,6 +378,20 @@ describe("GameTable", () => {
     expect(playAgain).toHaveBeenCalledWith(view.gameId)
   })
 
+  it("lets a player who sat down mid-hand ready up for the next one", async () => {
+    const playAgainVote = { votes: 1, needed: 2, voted: false, readyAt: 0 }
+    await showView({ ...view, phase: "hand-complete", you: { seat: -1, hand: [], legalActions: [] }, players: [maya], playAgain: playAgainVote })
+    fireEvent.click(screen.getByRole("button", { name: "Play Again?" }))
+    expect(playAgain).toHaveBeenCalledWith(view.gameId)
+  })
+
+  it("doesn't ask a spectator without a seat to play again", async () => {
+    jest.mocked(fetchTable).mockResolvedValue({ ...table, seats: [table.seats[1]!] })
+    const playAgainVote = { votes: 0, needed: 1, voted: false, readyAt: 0 }
+    await showView({ ...view, phase: "hand-complete", you: { seat: -1, hand: [], legalActions: [] }, players: [maya], playAgain: playAgainVote })
+    expect(screen.queryByRole("button", { name: "Play Again?" })).not.toBeInTheDocument()
+  })
+
   it("compensates turn timer for server/client clock skew", async () => {
     const skewedServerNow = Date.now() - 12_000
     await showView({ ...view, serverTime: skewedServerNow, turnEndsAt: skewedServerNow + 30_000 })
