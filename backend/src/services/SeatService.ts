@@ -1,6 +1,6 @@
 import type { GameState } from "../../../shared/GameState"
 import { logBalanceChange } from "../dao/BalanceLogDAO"
-import { deleteTable } from "../dao/TableDAO"
+import { deleteTable, getTable } from "../dao/TableDAO"
 import { countPlayers, removePlayer } from "../dao/TablePlayersDAO"
 import { getBalance, getUsername, setBalance } from "../dao/UserDAO"
 import { sendSystemMessage } from "./ChatService"
@@ -31,7 +31,8 @@ export async function cashOutAndRemove(tableId: string, userId: string, reason =
   forgetPresence(tableId, userId)
   if ((await countPlayers(tableId)) === 0) {
     endGame(tableId)
-    await deleteTable(tableId)
+    const remaining = await getTable(tableId)
+    if (!remaining || remaining.botCount === 0) await deleteTable(tableId)
   } else if (seat) {
     await announce(tableId, userId, reason)
   }

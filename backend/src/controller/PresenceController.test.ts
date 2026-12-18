@@ -5,7 +5,8 @@ import { sweepDisconnected } from "./PresenceController"
 
 jest.mock("../dao/TableDAO", () => ({ getAllTables: jest.fn() }))
 jest.mock("../socket/io", () => ({ connectedUserIds: jest.fn() }))
-jest.mock("./GameController", () => ({ removeFromTable: jest.fn() }))
+jest.mock("../dao/GameDAO", () => ({ gameDAO: { findByTable: jest.fn().mockReturnValue({}) } }))
+jest.mock("./GameController", () => ({ removeFromTable: jest.fn(), tryStartGame: jest.fn() }))
 
 const table = { id: "t1", seats: [{ userId: "a" }, { userId: "b" }] }
 

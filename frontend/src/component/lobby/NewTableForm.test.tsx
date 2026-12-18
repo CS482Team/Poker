@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import NewTableForm from "@/component/lobby/NewTableForm"
 import { createTable, joinTable } from "@/service/TableService"
 import { fetchUsername } from "@/service/UserService"
@@ -42,7 +42,7 @@ describe("NewTableForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "More bots" }))
     fireEvent.click(screen.getByRole("button", { name: "More bots" }))
     submit()
-    await screen.findByRole("button", { name: "Create" })
+    await waitFor(() => expect(onCancel).toHaveBeenCalled())
     expect(createTable).toHaveBeenCalledWith(expect.objectContaining({ botCount: 2 }))
     expect(joinTable).toHaveBeenCalled()
     expect(mockPush).toHaveBeenCalledWith("/table/new-id")

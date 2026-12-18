@@ -5,10 +5,9 @@ import { getActiveEvent } from "../dao/EventDAO"
 import { createTable, getAllTables, getTable, updateTableSettings } from "../dao/TableDAO"
 import { addPlayer } from "../dao/TablePlayersDAO"
 import { getBalance, getProfile } from "../dao/UserDAO"
-import { startIfReady } from "../services/GameService"
 import { announce, changeBalance } from "../services/SeatService"
-import { broadcastChange, sendViews } from "../socket/io"
-import { playBotLater, removeFromTable } from "./GameController"
+import { broadcastChange } from "../socket/io"
+import { playBotLater, removeFromTable, tryStartGame } from "./GameController"
 import { withCosmetics } from "../services/ShopService"
 import { withBadges } from "../services/BadgeService"
 
@@ -36,6 +35,11 @@ export async function addTable(req: Request<{}, {}, NewTable>, res: Response) {
   }
   if (!isValidNewTable(req.body)) {
     res.status(400).json({ error: "Invalid table" })
+    return
+  }
+  const existing = (await getAllTables()).find(t => t.hostId === res.locals.userId)
+  if (existing) {
+    res.status(409).json({ error: "You already have a table", tableId: existing.id })
     return
   }
   const id = await createTable({ ...req.body, hostId: res.locals.userId, name: req.body.name.trim() })
@@ -104,8 +108,7 @@ export async function updateSettings(req: Request<{ id: string }, {}, TableSetti
 /* HELPER FUNCTIONS */
 
 async function dealIfReady(tableId: string) {
-  const playerIds = await startIfReady(tableId)
-  if (playerIds) sendViews(tableId)
+  await tryStartGame(tableId)
   playBotLater(tableId)
 }
 
