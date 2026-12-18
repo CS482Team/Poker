@@ -33,6 +33,7 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
   const [minimumBet, setMinimumBet] = useState(10)
   const [ante, setAnte] = useState(5)
   const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
   const [botCount, setBotCount] = useState(0)
 
   function changeSeats(seats: number) {
@@ -52,6 +53,8 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
     try {
       const id = await createTable({ name, maxPlayers, buyIn, minimumBet, ante, botCount })
       await joinTable(id)
@@ -60,6 +63,7 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
       router.push(`/table/${id}`)
     } catch (err) {
       setError((err as Error).message)
+      setSubmitting(false)
     }
   }
 
@@ -101,8 +105,8 @@ export default function NewTableForm({ onCancel }: { onCancel: () => void }) {
           </div>
           {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
           <div className="col-span-2 mt-1 flex justify-end">
-            <button type="submit" className="primary-action">
-              Create
+            <button type="submit" disabled={submitting} className="primary-action">
+              {submitting ? "Creating…" : "Create"}
             </button>
           </div>
         </div>

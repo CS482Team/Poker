@@ -1,4 +1,4 @@
-import GuestSession from "@/component/layout/GuestSession";
+import AuthGate from "@/component/layout/AuthGate";
 import MusicPlayer from "@/component/layout/MusicPlayer";
 import Nav from "@/component/layout/NavBar";
 import ThemeApplier from "@/component/layout/ThemeApplier";
@@ -24,12 +24,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={robotoCondensed.className}>
       <body className="app-shell min-h-screen text-[#f5f2ef]">
         <Suspense>
-          <ResponsiveView desktop={<Nav />} mobile={<MobileNav />} />
-          <GuestSession />
-          <ThemeApplier />
-          <MusicPlayer />
+          <AuthGate>
+            <ResponsiveView desktop={<Nav />} mobile={<MobileNav />} />
+            <ThemeApplier />
+            <MusicPlayer />
+            {children}
+          </AuthGate>
         </Suspense>
-        {children}
       </body>
     </html>
   )

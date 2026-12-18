@@ -47,7 +47,7 @@ export default function SignupPage() {
                     onClick={() => router.push("/login")}
                     className="auth-link"
                 >
-                    &larr; Back to sign in
+                    &larr; Back
                 </button>
             </div>
             {error && <p className="mb-2 text-sm text-red-300">{error}</p>}
@@ -101,16 +101,6 @@ export default function SignupPage() {
                     >
                         Sign Up
                     </button>
-                    <p className="mt-5 text-center text-sm text-[#9e9393]">
-                        Already have an account? {"  "}
-                        <button
-                            type="button"
-                            onClick={() => router.push("/login")}
-                            className="auth-link justify-self-end"
-                        >
-                        Sign in
-                        </button>
-                    </p>
                 </form>
             </div>
         </div>

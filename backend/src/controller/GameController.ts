@@ -1,9 +1,10 @@
 import type { Request, Response } from "express"
 import type { ActionType, PlayerAction } from "../../../shared/Actions"
 import type { GameState } from "../../../shared/GameState"
-import { closeVote, drawCards, hasVote, humanTurn, isBotTurn, nextHand, openVote, playBot, setTurnDeadline, setVoteNeeded, sittingOut, takeAction, timeOut, voteToPlayAgain, voteWon } from "../services/GameService"
+import { closeVote, drawCards, hasVote, humanTurn, isBotTurn, nextHand, openVote, playBot, setTurnDeadline, setVoteNeeded, sittingOut, startIfReady, takeAction, timeOut, voteToPlayAgain, voteWon } from "../services/GameService"
 import { cashOutAndRemove } from "../services/SeatService"
 import { getTable } from "../dao/TableDAO"
+import { gameDAO } from "../dao/GameDAO"
 import type { ActError, DrawCardsError } from "../services/GameService"
 import { sendViews } from "../socket/io"
 
@@ -102,6 +103,14 @@ export function playBotLater(tableId: string) {
     const game = playBot(tableId)
     if (game) sendGame(game)
   }, BOT_MIN_DELAY + Math.random() * (BOT_MAX_DELAY - BOT_MIN_DELAY))
+}
+
+export async function tryStartGame(tableId: string) {
+  if (gameDAO.findByTable(tableId)) return
+  const playerIds = await startIfReady(tableId)
+  if (!playerIds) return
+  const game = gameDAO.findByTable(tableId)
+  if (game) sendGame(game)
 }
 
 async function dealNextHand(tableId: string) {

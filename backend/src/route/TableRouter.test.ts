@@ -68,6 +68,7 @@ describe("tables", () => {
   })
 
   it("creates a table", async () => {
+    jest.mocked(getAllTables).mockResolvedValue([])
     jest.mocked(createTable).mockResolvedValue("new-id")
     const res = await request(app).post("/tables").set("Authorization", "Bearer u1").send(validTable)
     expect(res.status).toBe(201)
@@ -175,6 +176,7 @@ describe("players", () => {
 
   it("deletes the table when the last player leaves", async () => {
     jest.mocked(countPlayers).mockResolvedValue(0)
+    jest.mocked(getTable).mockResolvedValue({ ...detail, botCount: 0, seats: [] })
     await request(app).delete("/tables/t1/players/me").set("Authorization", "Bearer u1")
     expect(deleteTable).toHaveBeenCalledWith("t1")
   })
@@ -203,6 +205,7 @@ describe("chat announcements", () => {
     jest.mocked(removePlayer).mockResolvedValue({ stack: 200, bonus: 0 })
     jest.mocked(getBalance).mockResolvedValue(800)
     jest.mocked(countPlayers).mockResolvedValue(0)
+    jest.mocked(getTable).mockResolvedValue({ ...detail, botCount: 0, seats: [] })
     await request(app).delete("/tables/t1/players/me").set("Authorization", "Bearer u1")
     expect(sendSystemMessage).not.toHaveBeenCalled()
   })
